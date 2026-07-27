@@ -1,6 +1,4 @@
-import Link from "next/link";
-
-import { buttonVariants } from "@/components/ui/button";
+import { LoginForm } from "@/components/auth/login-form";
 import {
   Card,
   CardContent,
@@ -8,8 +6,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
   return (
@@ -18,26 +14,11 @@ export default function LoginPage() {
         <CardHeader>
           <CardTitle>Sign in to FlowOps</CardTitle>
           <CardDescription>
-            Placeholder authentication screen for the foundation milestone.
+            Use your Supabase email and password to access the demo workspace.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="employee@example.com" />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" placeholder="Password" />
-            </div>
-            <Link
-              href="/dashboard"
-              className={buttonVariants({ className: "w-full" })}
-            >
-              Continue to placeholder dashboard
-            </Link>
-          </form>
+          <LoginForm />
         </CardContent>
       </Card>
     </main>
