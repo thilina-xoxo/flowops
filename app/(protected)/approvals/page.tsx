@@ -1,0 +1,115 @@
+import Link from "next/link";
+
+import { ManagerApprovalActions } from "@/components/approvals/manager-approval-actions";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getAssignedManagerApprovals } from "@/lib/data/approvals";
+import { formatDate, formatStatus } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
+
+export default async function ApprovalsPage() {
+  const { data, error } = await getAssignedManagerApprovals();
+
+  return (
+    <div className="grid gap-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-normal">Approvals</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Manager approval steps assigned to you.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Assigned manager approvals</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {error ? (
+            <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Request</TableHead>
+                  <TableHead>Requester</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Submitted</TableHead>
+                  <TableHead>Stage</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.length ? (
+                  data.map((approval) => {
+                    const canAct =
+                      approval.stepStatus === "active" &&
+                      approval.requestStatus === "pending_manager";
+
+                    return (
+                      <TableRow key={approval.stepId}>
+                        <TableCell>
+                          <Link
+                            href={`/requests/${approval.requestId}`}
+                            className="font-medium hover:underline"
+                          >
+                            {approval.requestTitle ?? "Untitled request"}
+                          </Link>
+                        </TableCell>
+                        <TableCell>{approval.requesterName ?? "Unknown"}</TableCell>
+                        <TableCell>{approval.departmentName ?? "Not assigned"}</TableCell>
+                        <TableCell>
+                          {approval.amount === null
+                            ? "Not set"
+                            : `${approval.currency} ${approval.amount.toLocaleString()}`}
+                        </TableCell>
+                        <TableCell>{formatDate(approval.submittedAt)}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-1">
+                            <Badge variant="outline">{formatStatus(approval.stage)}</Badge>
+                            <span className="text-xs text-muted-foreground">
+                              {formatStatus(approval.stepStatus)}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="min-w-64">
+                          {canAct ? (
+                            <ManagerApprovalActions stepId={approval.stepId} />
+                          ) : (
+                            <Link
+                              href={`/requests/${approval.requestId}`}
+                              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                            >
+                              Open request
+                            </Link>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                      No manager approvals assigned to you.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
