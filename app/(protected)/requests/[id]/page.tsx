@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AttachmentsSection } from "@/components/attachments/attachments-section";
 import { CommentForm } from "@/components/comments/comment-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +22,7 @@ export default async function RequestDetailPage({
     getAuthenticatedProfile(),
   ]);
   const canEditDraft = request.status === "draft" && request.requestedBy === profile?.id;
+  const canDeleteAttachments = canEditDraft;
 
   return (
     <div className="grid gap-6">
@@ -149,6 +151,19 @@ export default async function RequestDetailPage({
           ) : (
             <p className="text-sm text-muted-foreground">No audit events yet.</p>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Attachments</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <AttachmentsSection
+            requestId={request.id}
+            attachments={request.attachments}
+            canDelete={canDeleteAttachments}
+          />
         </CardContent>
       </Card>
 

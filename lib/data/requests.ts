@@ -54,6 +54,14 @@ export type RequestDetail = RequestListItem & {
     createdAt: string;
     authorName: string | null;
   }>;
+  attachments: Array<{
+    id: string;
+    originalFilename: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    createdAt: string;
+    uploaderName: string | null;
+  }>;
 };
 
 type RequestListRow = {
@@ -107,6 +115,15 @@ type AuditLogRow = {
 type CommentRow = {
   id: string;
   body: string;
+  created_at: string;
+  profiles: { full_name: string | null } | null;
+};
+
+type AttachmentRow = {
+  id: string;
+  original_file_name: string;
+  mime_type: string;
+  file_size_bytes: number;
   created_at: string;
   profiles: { full_name: string | null } | null;
 };
@@ -165,7 +182,12 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
     notFound();
   }
 
-  const [{ data: approvalSteps }, { data: auditLogs }, { data: comments }] = await Promise.all([
+  const [
+    { data: approvalSteps },
+    { data: auditLogs },
+    { data: comments },
+    { data: attachments },
+  ] = await Promise.all([
     supabase
       .from("approval_steps")
       .select(
@@ -202,6 +224,14 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
       .is("approval_step_id", null)
       .order("created_at", { ascending: false })
       .returns<CommentRow[]>(),
+    supabase
+      .from("attachments")
+      .select(
+        "id, original_file_name, mime_type, file_size_bytes, created_at, profiles!attachments_uploaded_by_fkey(full_name)"
+      )
+      .eq("request_id", id)
+      .order("created_at", { ascending: false })
+      .returns<AttachmentRow[]>(),
   ]);
 
   return {
@@ -248,6 +278,15 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         body: comment.body,
         createdAt: comment.created_at,
         authorName: comment.profiles?.full_name ?? null,
+      })) ?? [],
+    attachments:
+      attachments?.map((attachment) => ({
+        id: attachment.id,
+        originalFilename: attachment.original_file_name,
+        mimeType: attachment.mime_type,
+        fileSizeBytes: attachment.file_size_bytes,
+        createdAt: attachment.created_at,
+        uploaderName: attachment.profiles?.full_name ?? null,
       })) ?? [],
   };
 }
