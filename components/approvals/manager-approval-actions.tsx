@@ -5,13 +5,15 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  approveDirectorStep,
   approveFinanceStep,
   approveManagerStep,
+  rejectDirectorStep,
   rejectFinanceStep,
   rejectManagerStep,
 } from "@/lib/approvals/actions";
 
-type ApprovalStage = "manager" | "finance";
+type ApprovalStage = "manager" | "finance" | "director";
 
 export function ManagerApprovalActions({
   stepId,
@@ -29,7 +31,9 @@ export function ManagerApprovalActions({
     setError(null);
     startTransition(async () => {
       const result =
-        stage === "finance"
+        stage === "director"
+          ? await approveDirectorStep(stepId, { comment })
+          : stage === "finance"
           ? await approveFinanceStep(stepId, { comment })
           : await approveManagerStep(stepId, { comment });
 
@@ -43,7 +47,9 @@ export function ManagerApprovalActions({
     setError(null);
     startTransition(async () => {
       const result =
-        stage === "finance"
+        stage === "director"
+          ? await rejectDirectorStep(stepId, { reason })
+          : stage === "finance"
           ? await rejectFinanceStep(stepId, { reason })
           : await rejectManagerStep(stepId, { reason });
 

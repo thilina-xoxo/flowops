@@ -88,7 +88,13 @@ export default async function ApprovalsPage() {
                           {canAct ? (
                             <ManagerApprovalActions
                               stepId={approval.stepId}
-                              stage={approval.stage === "finance" ? "finance" : "manager"}
+                              stage={
+                                approval.stage === "director"
+                                  ? "director"
+                                  : approval.stage === "finance"
+                                    ? "finance"
+                                    : "manager"
+                              }
                             />
                           ) : (
                             <Link

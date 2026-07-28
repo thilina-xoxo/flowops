@@ -1,7 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAuthenticatedProfile } from "@/lib/data/profiles";
 
-export type ApprovalQueueRole = "manager" | "finance";
+export type ApprovalQueueRole = "manager" | "finance" | "director";
 
 export type ApprovalItem = {
   stepId: string;
@@ -48,7 +48,12 @@ export async function getAssignedApprovals(): Promise<{
   }
 
   const profile = await getAuthenticatedProfile();
-  const role = profile?.role === "finance" ? "finance" : profile?.role === "manager" ? "manager" : null;
+  const role =
+    profile?.role === "finance" ||
+    profile?.role === "manager" ||
+    profile?.role === "director"
+      ? profile.role
+      : null;
 
   if (!role) {
     return { data: [], error: null, role: null };
@@ -77,7 +82,7 @@ export async function getAssignedApprovals(): Promise<{
     .eq("assigned_approver_id", user.id)
     .order("updated_at", { ascending: false });
 
-  if (role === "finance") {
+  if (role === "finance" || role === "director") {
     query = query.eq("status", "active");
   }
 
