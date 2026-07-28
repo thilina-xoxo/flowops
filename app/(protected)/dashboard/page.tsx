@@ -1,6 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { signOut } from "@/lib/auth/actions";
 import { getAuthenticatedProfile } from "@/lib/data/profiles";
 
 const foundations = [
@@ -23,7 +22,7 @@ export default async function DashboardPage() {
             later milestones.
           </p>
         </div>
-        <form action={signOut}>
+        <form action="/logout" method="post">
           <Button type="submit" variant="outline">
             Sign out
           </Button>

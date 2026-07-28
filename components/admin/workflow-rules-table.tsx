@@ -1,0 +1,256 @@
+"use client";
+
+import {
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  type ColumnDef,
+  type SortingState,
+  useReactTable,
+} from "@tanstack/react-table";
+import Link from "next/link";
+import { useMemo, useState, useTransition } from "react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { setWorkflowRuleActive } from "@/lib/admin/workflow-rule-actions";
+import type { WorkflowRuleListItem } from "@/lib/data/admin";
+import { formatDate, formatStatus } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
+
+export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] }) {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: "priority", desc: false },
+  ]);
+  const [isPending, startTransition] = useTransition();
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function toggleRule(rule: WorkflowRuleListItem) {
+    setError(null);
+    setMessage(null);
+
+    startTransition(async () => {
+      const result = await setWorkflowRuleActive(rule.id, !rule.isActive);
+
+      if (!result.ok) {
+        setError(result.message ?? "Could not update workflow rule.");
+        return;
+      }
+
+      setMessage(result.message ?? "Workflow rule updated.");
+    });
+  }
+
+  const columns = useMemo<ColumnDef<WorkflowRuleListItem>[]>(
+    () => [
+      {
+        accessorKey: "name",
+        header: "Name",
+        cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+      },
+      {
+        accessorKey: "minAmount",
+        header: "Minimum",
+        cell: ({ row }) => formatAmount(row.original.minAmount),
+      },
+      {
+        accessorKey: "maxAmount",
+        header: "Maximum",
+        cell: ({ row }) =>
+          row.original.maxAmount === null ? "No limit" : formatAmount(row.original.maxAmount),
+      },
+      {
+        accessorKey: "requiredStages",
+        header: "Stages",
+        cell: ({ row }) => row.original.requiredStages.map(formatStatus).join(" -> "),
+      },
+      {
+        accessorKey: "isActive",
+        header: "Status",
+        cell: ({ row }) => (
+          <Badge variant={row.original.isActive ? "secondary" : "outline"}>
+            {row.original.isActive ? "Active" : "Inactive"}
+          </Badge>
+        ),
+      },
+      { accessorKey: "priority", header: "Priority" },
+      {
+        accessorKey: "createdAt",
+        header: "Created",
+        cell: ({ row }) => formatDate(row.original.createdAt),
+      },
+      {
+        accessorKey: "updatedAt",
+        header: "Updated",
+        cell: ({ row }) => formatDate(row.original.updatedAt),
+      },
+      {
+        id: "actions",
+        header: "Actions",
+        cell: ({ row }) => (
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/admin/workflow-rules/${row.original.id}/edit`}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            >
+              Edit
+            </Link>
+            <Button
+              type="button"
+              variant={row.original.isActive ? "destructive" : "secondary"}
+              size="sm"
+              disabled={isPending}
+              onClick={() => toggleRule(row.original)}
+            >
+              {row.original.isActive ? "Deactivate" : "Activate"}
+            </Button>
+          </div>
+        ),
+      },
+    ],
+    [isPending]
+  );
+
+  const filteredRules = useMemo(() => {
+    return rules.filter((rule) => {
+      const matchesSearch =
+        search.trim().length === 0 ||
+        rule.name.toLowerCase().includes(search.toLowerCase());
+      const matchesStatus =
+        status === "all" ||
+        (status === "active" && rule.isActive) ||
+        (status === "inactive" && !rule.isActive);
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [rules, search, status]);
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable({
+    data: filteredRules,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search rules"
+            className="sm:w-64"
+          />
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+            className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <option value="all">All rules</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+        <div className="text-sm">
+          {error ? <span className="text-destructive">{error}</span> : null}
+          {message ? <span className="text-emerald-600">{message}</span> : null}
+        </div>
+      </div>
+
+      <Table>
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead key={header.id}>
+                  {header.column.getCanSort() ? (
+                    <button
+                      type="button"
+                      className="font-medium"
+                      onClick={header.column.getToggleSortingHandler()}
+                    >
+                      {flexRender(header.column.columnDef.header, header.getContext())}
+                      {header.column.getIsSorted() === "asc" ? " ↑" : null}
+                      {header.column.getIsSorted() === "desc" ? " ↓" : null}
+                    </button>
+                  ) : (
+                    flexRender(header.column.columnDef.header, header.getContext())
+                  )}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {table.getRowModel().rows.length ? (
+            table.getRowModel().rows.map((row) => (
+              <TableRow key={row.id}>
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell key={cell.id}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
+                No workflow rules found.
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+
+      <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <span>
+          Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}
+        </span>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!table.getCanPreviousPage()}
+            onClick={() => table.previousPage()}
+          >
+            Previous
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!table.getCanNextPage()}
+            onClick={() => table.nextPage()}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function formatAmount(amount: number) {
+  return `USD ${amount.toLocaleString()}`;
+}
