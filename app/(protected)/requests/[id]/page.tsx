@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CommentForm } from "@/components/comments/comment-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RequestDetailActions } from "@/components/requests/request-detail-actions";
@@ -31,7 +32,7 @@ export default async function RequestDetailPage({
           <h1 className="mt-2 text-2xl font-semibold tracking-normal">
             {request.title ?? "Untitled draft"}
           </h1>
-          <Badge variant="outline" className="mt-2">
+          <Badge variant={statusBadgeVariant(request.status)} className="mt-2">
             {formatStatus(request.status)}
           </Badge>
         </div>
@@ -71,16 +72,34 @@ export default async function RequestDetailPage({
           {request.approvalSteps.length ? (
             <ol className="grid gap-3">
               {request.approvalSteps.map((step) => (
-                <li key={step.id} className="rounded-lg border p-3 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">
-                      {step.stepOrder}. {formatStatus(step.stage)}
-                    </span>
-                    <Badge variant="outline">{formatStatus(step.status)}</Badge>
+                <li key={step.id} className="rounded-lg border p-4 text-sm">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <span className="font-medium">
+                        {step.stepOrder}. {formatStatus(step.stage)}
+                      </span>
+                      <p className="mt-1 text-muted-foreground">
+                        Approver: {step.assignedApproverName ?? "Unassigned"}
+                      </p>
+                    </div>
+                    <Badge variant={statusBadgeVariant(step.status)}>
+                      {formatStatus(step.status)}
+                    </Badge>
                   </div>
-                  <p className="mt-1 text-muted-foreground">
-                    Approver: {step.assignedApproverName ?? "Unassigned"}
-                  </p>
+                  <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <Detail label="Activated" value={formatDateTime(step.activatedAt)} />
+                    <Detail label="Acted" value={formatDateTime(step.actedAt)} />
+                  </dl>
+                  {step.approvalComment ? (
+                    <div className="mt-3 rounded-md bg-muted p-3">
+                      <p className="font-medium">Approval comment</p>
+                      <p className="mt-1 text-muted-foreground">{step.approvalComment.body}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {step.approvalComment.authorName ?? "Unknown"} on{" "}
+                        {formatDateTime(step.approvalComment.createdAt)}
+                      </p>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ol>
@@ -100,17 +119,58 @@ export default async function RequestDetailPage({
           {request.auditLogs.length ? (
             <ol className="grid gap-3">
               {request.auditLogs.map((log) => (
-                <li key={log.id} className="text-sm">
-                  <span className="font-medium">{formatStatus(log.eventType)}</span>
-                  <span className="text-muted-foreground">
-                    {" "}
-                    by {log.actorName ?? "Unknown"} on {formatDate(log.createdAt)}
-                  </span>
+                <li key={log.id} className="rounded-lg border p-3 text-sm">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <span className="font-medium">{formatStatus(log.eventType)}</span>
+                      <p className="text-muted-foreground">
+                        by {log.actorName ?? "Unknown"} on {formatDateTime(log.createdAt)}
+                      </p>
+                    </div>
+                    <Badge variant="outline">
+                      {formatStatus(log.oldState ?? "not set")} to{" "}
+                      {formatStatus(log.newState ?? "not set")}
+                    </Badge>
+                  </div>
+                  <p className="mt-2 text-muted-foreground">
+                    {summarizeMetadata(log.metadata)}
+                  </p>
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                      Raw metadata
+                    </summary>
+                    <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3 text-xs">
+                      {JSON.stringify(log.metadata, null, 2)}
+                    </pre>
+                  </details>
                 </li>
               ))}
             </ol>
           ) : (
             <p className="text-sm text-muted-foreground">No audit events yet.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Comments</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-5">
+          <CommentForm requestId={request.id} />
+          {request.comments.length ? (
+            <ol className="grid gap-3">
+              {request.comments.map((comment) => (
+                <li key={comment.id} className="rounded-lg border p-3 text-sm">
+                  <p>{comment.body}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {comment.authorName ?? "Unknown"} on {formatDateTime(comment.createdAt)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-sm text-muted-foreground">No comments yet.</p>
           )}
         </CardContent>
       </Card>
@@ -137,4 +197,44 @@ function formatAmount(amount: number | null, currency: string) {
   }
 
   return `${currency} ${amount.toLocaleString()}`;
+}
+
+function formatDateTime(value: string | null) {
+  if (!value) {
+    return "Not set";
+  }
+
+  return new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+function statusBadgeVariant(status: string) {
+  if (status === "approved") {
+    return "secondary";
+  }
+
+  if (status === "rejected") {
+    return "destructive";
+  }
+
+  if (status === "active") {
+    return "default";
+  }
+
+  return "outline";
+}
+
+function summarizeMetadata(metadata: Record<string, unknown>) {
+  const entries = Object.entries(metadata).filter(([, value]) => value !== null);
+
+  if (!entries.length) {
+    return "No additional metadata.";
+  }
+
+  return entries
+    .slice(0, 3)
+    .map(([key, value]) => `${formatStatus(key)}: ${String(value)}`)
+    .join("; ");
 }

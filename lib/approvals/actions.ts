@@ -7,11 +7,11 @@ import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const approveSchema = z.object({
-  comment: z.string().trim().max(2000).optional(),
+  comment: z.string().trim().max(1000).optional(),
 });
 
 const rejectSchema = z.object({
-  reason: z.string().trim().min(1, "A rejection reason is required.").max(2000),
+  reason: z.string().trim().min(1, "A rejection reason is required.").max(1000),
 });
 
 export type ApprovalActionState = {
