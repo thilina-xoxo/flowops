@@ -12,25 +12,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getAssignedManagerApprovals } from "@/lib/data/approvals";
+import { getAssignedApprovals } from "@/lib/data/approvals";
 import { formatDate, formatStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 export default async function ApprovalsPage() {
-  const { data, error } = await getAssignedManagerApprovals();
+  const { data, error, role } = await getAssignedApprovals();
+  const roleLabel = role ? formatStatus(role) : "approval";
 
   return (
     <div className="grid gap-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-normal">Approvals</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Manager approval steps assigned to you.
+          {role ? `${roleLabel} approval steps assigned to you.` : "No approval queue is assigned to your role."}
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Assigned manager approvals</CardTitle>
+          <CardTitle>Assigned {roleLabel} approvals</CardTitle>
         </CardHeader>
         <CardContent>
           {error ? (
@@ -55,7 +56,7 @@ export default async function ApprovalsPage() {
                   data.map((approval) => {
                     const canAct =
                       approval.stepStatus === "active" &&
-                      approval.requestStatus === "pending_manager";
+                      approval.requestStatus === `pending_${approval.stage}`;
 
                     return (
                       <TableRow key={approval.stepId}>
@@ -85,7 +86,10 @@ export default async function ApprovalsPage() {
                         </TableCell>
                         <TableCell className="min-w-64">
                           {canAct ? (
-                            <ManagerApprovalActions stepId={approval.stepId} />
+                            <ManagerApprovalActions
+                              stepId={approval.stepId}
+                              stage={approval.stage === "finance" ? "finance" : "manager"}
+                            />
                           ) : (
                             <Link
                               href={`/requests/${approval.requestId}`}
@@ -101,7 +105,7 @@ export default async function ApprovalsPage() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                      No manager approvals assigned to you.
+                      No {roleLabel} approvals assigned to you.
                     </TableCell>
                   </TableRow>
                 )}

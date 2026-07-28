@@ -5,11 +5,21 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  approveFinanceStep,
   approveManagerStep,
+  rejectFinanceStep,
   rejectManagerStep,
 } from "@/lib/approvals/actions";
 
-export function ManagerApprovalActions({ stepId }: { stepId: string }) {
+type ApprovalStage = "manager" | "finance";
+
+export function ManagerApprovalActions({
+  stepId,
+  stage = "manager",
+}: {
+  stepId: string;
+  stage?: ApprovalStage;
+}) {
   const [isPending, startTransition] = useTransition();
   const [comment, setComment] = useState("");
   const [reason, setReason] = useState("");
@@ -18,7 +28,10 @@ export function ManagerApprovalActions({ stepId }: { stepId: string }) {
   function approve() {
     setError(null);
     startTransition(async () => {
-      const result = await approveManagerStep(stepId, { comment });
+      const result =
+        stage === "finance"
+          ? await approveFinanceStep(stepId, { comment })
+          : await approveManagerStep(stepId, { comment });
 
       if (!result.ok) {
         setError(result.message ?? "Could not approve request.");
@@ -29,7 +42,10 @@ export function ManagerApprovalActions({ stepId }: { stepId: string }) {
   function reject() {
     setError(null);
     startTransition(async () => {
-      const result = await rejectManagerStep(stepId, { reason });
+      const result =
+        stage === "finance"
+          ? await rejectFinanceStep(stepId, { reason })
+          : await rejectManagerStep(stepId, { reason });
 
       if (!result.ok) {
         setError(result.message ?? "Could not reject request.");

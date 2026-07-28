@@ -1,6 +1,9 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getAuthenticatedProfile } from "@/lib/data/profiles";
 
-export type ManagerApprovalItem = {
+export type ApprovalQueueRole = "manager" | "finance";
+
+export type ApprovalItem = {
   stepId: string;
   requestId: string;
   requestTitle: string | null;
@@ -30,9 +33,10 @@ type ManagerApprovalRow = {
   } | null;
 };
 
-export async function getAssignedManagerApprovals(): Promise<{
-  data: ManagerApprovalItem[];
+export async function getAssignedApprovals(): Promise<{
+  data: ApprovalItem[];
   error: string | null;
+  role: ApprovalQueueRole | null;
 }> {
   const supabase = await createSupabaseServerClient();
   const {
@@ -40,10 +44,17 @@ export async function getAssignedManagerApprovals(): Promise<{
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { data: [], error: "Authentication is required." };
+    return { data: [], error: "Authentication is required.", role: null };
   }
 
-  const { data, error } = await supabase
+  const profile = await getAuthenticatedProfile();
+  const role = profile?.role === "finance" ? "finance" : profile?.role === "manager" ? "manager" : null;
+
+  if (!role) {
+    return { data: [], error: null, role: null };
+  }
+
+  let query = supabase
     .from("approval_steps")
     .select(
       `
@@ -62,13 +73,18 @@ export async function getAssignedManagerApprovals(): Promise<{
         )
       `
     )
-    .eq("stage", "manager")
+    .eq("stage", role)
     .eq("assigned_approver_id", user.id)
-    .order("updated_at", { ascending: false })
-    .returns<ManagerApprovalRow[]>();
+    .order("updated_at", { ascending: false });
+
+  if (role === "finance") {
+    query = query.eq("status", "active");
+  }
+
+  const { data, error } = await query.returns<ManagerApprovalRow[]>();
 
   if (error) {
-    return { data: [], error: error.message };
+    return { data: [], error: error.message, role };
   }
 
   return {
@@ -88,5 +104,6 @@ export async function getAssignedManagerApprovals(): Promise<{
         stepStatus: row.status,
       })),
     error: null,
+    role,
   };
 }
