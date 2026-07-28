@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth/actions";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getAuthenticatedProfile } from "@/lib/data/profiles";
 
 const foundations = [
   "Supabase clients are scaffolded.",
@@ -11,10 +11,7 @@ const foundations = [
 ];
 
 export default async function DashboardPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const profile = await getAuthenticatedProfile();
 
   return (
     <div className="grid gap-6">
@@ -22,8 +19,8 @@ export default async function DashboardPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-normal">Dashboard</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            You are signed in as {user?.email}. Request workflows, approvals,
-            and reporting will be implemented in later milestones.
+            Request workflows, approvals, and reporting will be implemented in
+            later milestones.
           </p>
         </div>
         <form action={signOut}>
@@ -32,6 +29,33 @@ export default async function DashboardPage() {
           </Button>
         </form>
       </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Signed-in profile</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">Full name</dt>
+              <dd className="font-medium">{profile?.fullName ?? "Unknown"}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Role</dt>
+              <dd className="font-medium">{profile?.role ?? "Unknown"}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Department</dt>
+              <dd className="font-medium">
+                {profile?.departmentName ?? "Not assigned"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Email</dt>
+              <dd className="font-medium">{profile?.email ?? "Unknown"}</dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Foundation status</CardTitle>
