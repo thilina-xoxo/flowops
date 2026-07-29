@@ -24,17 +24,17 @@ export default async function ApprovalsPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        title="Approvals"
+        title={getApprovalPageTitle(role)}
         description={
           role
-            ? `${roleLabel} decisions assigned to you, with request context and supporting records.`
+            ? `${roleLabel} decisions assigned to you, with invoice context and supporting records.`
             : "No approval queue is assigned to your role."
         }
       />
 
       <Card>
         <CardHeader>
-          <CardTitle>Assigned {roleLabel} approvals</CardTitle>
+          <CardTitle>{getApprovalSectionTitle(role, roleLabel)}</CardTitle>
         </CardHeader>
         <CardContent>
           {error ? (
@@ -58,7 +58,7 @@ export default async function ApprovalsPage() {
                             href={`/requests/${approval.requestId}`}
                             className="font-medium hover:underline"
                           >
-                            {approval.requestTitle ?? "Untitled request"}
+                            {approval.requestTitle ?? "Untitled invoice"}
                           </Link>
                           <p className="mt-1 text-sm text-muted-foreground">
                             {approval.requesterName ?? "Unknown"} ·{" "}
@@ -88,7 +88,7 @@ export default async function ApprovalsPage() {
                             href={`/requests/${approval.requestId}`}
                             className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                           >
-                            Open request
+                            Review Invoice
                           </Link>
                         )}
                       </div>
@@ -105,8 +105,8 @@ export default async function ApprovalsPage() {
             <Table className="hidden md:table">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Request</TableHead>
-                  <TableHead>Requester</TableHead>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Submitted by</TableHead>
                   <TableHead>Department</TableHead>
                   <TableHead>Amount</TableHead>
                   <TableHead>Submitted</TableHead>
@@ -128,7 +128,7 @@ export default async function ApprovalsPage() {
                             href={`/requests/${approval.requestId}`}
                             className="font-medium hover:underline"
                           >
-                            {approval.requestTitle ?? "Untitled request"}
+                            {approval.requestTitle ?? "Untitled invoice"}
                           </Link>
                         </TableCell>
                         <TableCell>{approval.requesterName ?? "Unknown"}</TableCell>
@@ -162,7 +162,7 @@ export default async function ApprovalsPage() {
                               href={`/requests/${approval.requestId}`}
                               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                             >
-                              Open request
+                              Review Invoice
                             </Link>
                           )}
                         </TableCell>
@@ -185,4 +185,18 @@ export default async function ApprovalsPage() {
       </Card>
     </div>
   );
+}
+
+function getApprovalPageTitle(role: string | null) {
+  if (role === "manager") return "Manager Approvals";
+  if (role === "finance") return "Finance Review Queue";
+  if (role === "director") return "High-Value Approvals";
+  return "Approvals";
+}
+
+function getApprovalSectionTitle(role: string | null, roleLabel: string) {
+  if (role === "manager") return "Invoices requiring review";
+  if (role === "finance") return "Invoices awaiting finance validation";
+  if (role === "director") return "High-value invoices requiring approval";
+  return `Assigned ${roleLabel} approvals`;
 }

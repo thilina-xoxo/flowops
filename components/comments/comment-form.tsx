@@ -21,31 +21,31 @@ export function CommentForm({ requestId }: { requestId: string }) {
       const result = await addRequestComment(requestId, { body });
 
       if (!result.ok) {
-        setError(result.message ?? "Could not add comment.");
+        setError(result.message ?? "Could not add discussion note.");
         return;
       }
 
       setBody("");
-      setMessage(result.message ?? "Comment added.");
+      setMessage(result.message ?? "Discussion note added.");
     });
   }
 
   return (
     <div className="grid gap-3">
       <div className="grid gap-2">
-        <Label htmlFor="request-comment">Add comment</Label>
+        <Label htmlFor="request-comment">Add discussion note</Label>
         <Textarea
           id="request-comment"
           value={body}
           onChange={(event) => setBody(event.target.value)}
-          placeholder="Add a note for this request"
+          placeholder="Add a note for this invoice"
           rows={4}
           maxLength={1000}
         />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={submitComment} disabled={isPending}>
-          {isPending ? "Adding..." : "Add comment"}
+          {isPending ? "Adding..." : "Add note"}
         </Button>
         <span className="text-sm text-muted-foreground">{body.length}/1000</span>
       </div>

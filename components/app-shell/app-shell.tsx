@@ -24,16 +24,16 @@ import { formatStatus } from "@/lib/formatters";
 
 const baseNavItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["all"] },
-  { href: "/requests", label: "Requests", icon: ClipboardList, roles: ["all"] },
+  { href: "/requests", label: "My Invoices", icon: ClipboardList, roles: ["employee"] },
   {
     href: "/approvals",
-    label: "Approvals",
+    label: "My Approvals",
     icon: ShieldCheck,
     roles: ["manager", "finance", "director"],
   },
   {
     href: "/admin/workflow-rules",
-    label: "Workflow Rules",
+    label: "Approval Rules",
     icon: FileClock,
     roles: ["administrator"],
   },
@@ -262,9 +262,9 @@ function UserPanel({
 }
 
 function getPageContext(pathname: string) {
-  if (pathname.startsWith("/requests")) return "Requests and supporting documents";
-  if (pathname.startsWith("/approvals")) return "Approval queue";
-  if (pathname.startsWith("/admin/workflow-rules")) return "Workflow rule management";
+  if (pathname.startsWith("/requests")) return "Invoices and supporting documents";
+  if (pathname.startsWith("/approvals")) return "Invoice approval queue";
+  if (pathname.startsWith("/admin/workflow-rules")) return "Approval rule management";
   if (pathname.startsWith("/admin")) return "Administration";
-  return "Business Workflow Management";
+  return "Invoice Approval Management";
 }

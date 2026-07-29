@@ -2,9 +2,9 @@
 
 ## 1. Product summary
 
-FlowOps is a configurable request and approval platform for internal business use. The portfolio demo focuses on purchase requests while keeping the architecture extensible for leave, expense, equipment, supplier, and IT requests.
+FlowOps is an invoice approval and payment authorisation system for internal business use. The demo focuses on supplier invoice submissions, controlled multi-stage approval, information requests, private invoice documents, and auditable payment authorisation.
 
-The application must demonstrate custom business-rule implementation, role-based access control, multi-stage approvals, secure data access, auditability, operational dashboards, and a polished working demo.
+The application must demonstrate custom invoice approval rules, role-based access control, multi-stage approval, secure document access, auditability, operational dashboards, and a polished working demo.
 
 ## 2. Demo scope
 
@@ -12,14 +12,14 @@ The application must demonstrate custom business-rule implementation, role-based
 
 - Authentication
 - Role-based dashboards
-- Purchase request creation
+- Supplier invoice creation
 - Rule-driven approval paths
 - Manager, finance, and director approval
 - Comments
 - Attachments
 - Status and approval history
 - Audit logs
-- Admin-visible workflow configuration
+- Admin-visible approval rule configuration
 - Seeded demo accounts and demo data
 - Vercel deployment
 
@@ -30,46 +30,46 @@ The application must demonstrate custom business-rule implementation, role-based
 - Multi-tenant billing
 - Production-grade email delivery
 - Native mobile application
-- Complex workflow designer
+- Complex approval-rule designer
 - High-volume background processing
 
 ## 3. User roles
 
-### ROLE-001 Employee
+### ROLE-001 Purchasing Officer
 
-An employee can sign in, create a purchase request, save a draft, edit or delete their own draft, submit their own request, view their own requests, add comments, upload supporting documents, and see status and approval history.
+A Purchasing Officer can sign in, create an invoice submission, save an invoice draft, edit or delete their own draft, submit their own invoice, view invoices they submitted, add discussion notes, upload invoice documents, respond to information requests, and see status and approval history.
 
-An employee cannot view another employee's private request, edit a submitted request, choose approvers directly, change workflow status directly, or modify an audit log.
+A Purchasing Officer cannot approve invoices, reject invoices, view unrelated invoice submissions, edit a submitted invoice except through an authorised information-response flow, choose approvers directly, change approval status directly, or modify an audit log.
 
-### ROLE-002 Manager
+### ROLE-002 Manager Approver
 
-A manager can perform permitted employee actions, view requests assigned to them, approve or reject the active manager step, add an approval comment, and view relevant request history.
+A Manager Approver can view invoices assigned to their manager approval stage, review supplier, cost, document, and justification details, approve, reject, request additional information, add an approval comment, and view relevant invoice history.
 
-A manager cannot approve a request when they are not the assigned approver, the request is not awaiting manager approval, or a preceding required stage is incomplete.
+A Manager Approver cannot create invoices, edit submitted invoice data directly, approve an unassigned invoice, skip approval stages, or approve an invoice when it is not awaiting manager approval.
 
-### ROLE-003 Finance
+### ROLE-003 Finance Approver
 
-A finance user can view requests awaiting finance review, approve or reject the active finance step, add an approval comment, and view request values and attachments. Finance cannot act before manager approval.
+A Finance Approver can view invoices awaiting finance review, validate supplier and financial details, inspect supporting documents, approve, reject, request clarification or additional documents, and confirm that an invoice is ready for director approval or payment authorisation. Finance cannot create invoice submissions or act before manager approval.
 
-### ROLE-004 Director
+### ROLE-004 Director Approver
 
-A director can view requests awaiting director review, approve or reject the active director step, and add an approval comment. A director cannot act before manager and finance approval.
+A Director Approver can view high-value invoices assigned to them, approve, reject, request additional information, and view the complete approval summary. A Director Approver cannot create invoice submissions or act before manager and finance approval.
 
 ### ROLE-005 Administrator
 
-An administrator can view all requests, users, departments, workflow rules, audit logs, and reporting dashboards, and can activate or deactivate workflow rules. Administrators must not rewrite completed request history.
+An administrator can view all invoices, users, departments, approval rules, audit logs, and reporting dashboards, and can activate or deactivate approval rules. Administrators must not create invoice submissions unless a future requirement explicitly allows it, and must not rewrite completed invoice history.
 
-## 4. Purchase request data
+## 4. Invoice submission data
 
 ### REQ-001 Required fields
 
-- title
+- invoice title
 - business justification
-- amount
+- invoice amount
 - currency
 - department
-- requested-by user
-- required-by date
+- submitted-by user
+- payment due date
 - category
 - current status
 - created and updated timestamps
@@ -78,9 +78,9 @@ An administrator can view all requests, users, departments, workflow rules, audi
 
 - supplier name
 - supporting attachment
-- employee comment
+- discussion note
 - cost center
-- reference number
+- invoice number or supplier reference
 
 ### REQ-003 Validation
 
@@ -89,53 +89,53 @@ An administrator can view all requests, users, departments, workflow rules, audi
 - Amount: greater than 0.
 - Required-by date: today or later at submission time.
 - Currency: controlled list; default `USD` for the demo.
-- Submitted requests must contain all required values.
+- Submitted invoices must contain all required values.
 - Drafts may be incomplete.
 
-## 5. Workflow rules
+## 5. Approval rules
 
-### WF-001 Low-value request
+### WF-001 Low-value invoice
 
 Amount below $500:
 
 1. Manager approval
-2. Request approved
+2. Invoice approved for payment
 
-### WF-002 Medium-value request
+### WF-002 Medium-value invoice
 
 Amount from $500 through $5,000:
 
 1. Manager approval
 2. Finance approval
-3. Request approved
+3. Invoice approved for payment
 
-### WF-003 High-value request
+### WF-003 High-value invoice
 
 Amount above $5,000:
 
 1. Manager approval
 2. Finance approval
 3. Director approval
-4. Request approved
+4. Invoice approved for payment
 
 ### WF-004 Rule evaluation
 
 - The server must determine the approval path.
 - The browser must not submit approver IDs or the final approval path as trusted data.
-- The applicable workflow rule must be saved with the request.
-- Approval steps must be generated when the request is submitted.
-- Request submission and approval-step creation must be atomic.
+- The applicable approval rule must be saved with the invoice.
+- Approval steps must be generated when the invoice is submitted.
+- Invoice submission and approval-step creation must be atomic.
 
 ### WF-005 Stage ordering
 
 - Only the active pending stage may be approved or rejected.
 - A later stage cannot be acted on early.
-- Approval advances the request to the next required stage.
-- Approval of the final stage changes the request status to `approved`.
-- Rejection changes the request status to `rejected`.
-- A rejected workflow cannot continue.
+- Approval advances the invoice to the next required stage.
+- Approval of the final stage changes the invoice status to `approved`, shown as Approved for Payment.
+- Rejection changes the invoice status to `rejected`.
+- A rejected approval flow cannot continue.
 
-### WF-006 Request states
+### WF-006 Invoice states
 
 - `draft`
 - `submitted`
@@ -162,11 +162,11 @@ Each authenticated user must have a profile containing user ID, full name, role,
 
 ### AUTH-003 Row Level Security
 
-- Employees can select their own permitted requests.
-- Employees can insert requests owned by themselves.
-- Employees can update or delete only their own drafts.
-- Assigned approvers can select requests and approval steps assigned to them.
-- Only authorized server-side logic may change workflow states.
+- Purchasing Officers can select invoice submissions they own.
+- Only Purchasing Officers can create invoice submissions.
+- Purchasing Officers can update or delete only their own drafts.
+- Assigned approvers can select invoices and approval steps assigned to them.
+- Only authorized server-side logic may change approval states.
 - Users cannot directly insert, update, or delete audit logs.
 - Administrators can read all application records required by the demo.
 - All protected tables must have RLS enabled.
@@ -185,32 +185,32 @@ Each authenticated user must have a profile containing user ID, full name, role,
 - Store files in Supabase Storage.
 - Permit PDF, PNG, JPG, JPEG, DOC, and DOCX.
 - Maximum demo file size: 5 MB.
-- File access must follow request access permissions.
+- File access must follow invoice access permissions.
 - Use generated storage paths rather than trusting raw user filenames.
 
-## 7A. Reviewer-requested changes and employee response
+## 7A. Reviewer-requested information and Purchasing Officer response
 
-### CHG-001 Reviewer-requested changes
+### CHG-001 Reviewer-requested information
 
-An assigned manager, finance approver, or director may request changes only for
-the active approval step they own. Requesting changes pauses that approval step,
+An assigned manager, finance approver, or director may request information only for
+the active approval step they own. Requesting information pauses that approval step,
 records the requesting stage, changes the request status to
-`awaiting_employee_response`, assigns the response to the employee who owns the
-request, creates an in-app notification, and writes an audit log entry.
+`awaiting_employee_response`, assigns the response to the Purchasing Officer who owns the
+invoice, creates an in-app notification, and writes an audit log entry.
 
 ### CHG-002 Response types and modes
 
-Supported request types are clarification, supporting document, correct request
+Supported information request types are clarification, supporting document, correct request
 details, additional information, and other. Supported response modes are reply
 only, upload supporting document, edit selected fields, and edit and attach
-documents. The reviewer message is required, and employee field corrections must
+documents. The reviewer message is required, and Purchasing Officer field corrections must
 be limited to the fields explicitly allowed by the reviewer.
 
-### CHG-003 Employee response
+### CHG-003 Purchasing Officer response
 
-Only the request owner may respond to an open change request. The response may
+Only the invoice owner may respond to an open information request. The response may
 include a message, permitted field corrections, and permitted attachments. After
-the response is submitted, the request returns to the approval stage that
+the response is submitted, the invoice returns to the approval stage that
 requested the change and the same approver must review it before approving or
 rejecting.
 
@@ -229,12 +229,12 @@ and links to the relevant request. Notifications must include request reference,
 request title, actor name and role where applicable, request type or action
 summary, short message, timestamp, unread status, and recipient ownership.
 
-### AUTH-004 Change request authorization
+### AUTH-004 Information request authorization
 
 Users cannot spoof requester, responder, approval stage, response ownership, or
-notification recipient IDs. Unrelated employees cannot view or respond to change
-requests. Later approval stages cannot activate while a request is awaiting
-employee response. Audit logs remain append-only for normal users.
+notification recipient IDs. Unrelated Purchasing Officers cannot view or respond to information
+requests. Later approval stages cannot activate while an invoice is awaiting
+Purchasing Officer response. Audit logs remain append-only for normal users.
 
 ## 8. Auditability
 
@@ -248,31 +248,31 @@ Each audit entry must contain event ID, request ID when applicable, actor user I
 
 ## 9. Dashboards
 
-### DASH-001 Employee dashboard
+### DASH-001 Purchasing Officer dashboard
 
-Show my draft requests, submitted requests, approved requests, rejected requests, and recent activity.
+Show draft invoices, invoices awaiting approval, invoices approved for payment, rejected invoices, recent invoices, and invoices requiring additional information.
 
 ### DASH-002 Approver dashboard
 
-Show approvals awaiting my action, recently approved, recently rejected, request amount, requester, department, and submitted date.
+Show approvals awaiting my action, recently approved, recently rejected, invoice amount, submitted-by user, department, and submitted date.
 
 ### DASH-003 Administrator dashboard
 
-Show total requests, pending requests, approved requests, rejected requests, requests by department, requests by status, and average approval duration where data exists.
+Show total invoices, pending invoices, invoices approved for payment, rejected invoices, invoices by department, invoices by status, and average approval duration where data exists.
 
 ### DASH-004 Tables
 
-Use TanStack Table for request and approval lists that need sorting, filtering, pagination, status filtering, or row actions.
+Use TanStack Table for invoice and approval lists that need sorting, filtering, pagination, status filtering, or row actions.
 
 ## 10. Demo experience
 
 ### DEMO-001 Demo users
 
-Seed clearly labeled demo accounts for employee, manager, finance, director, and administrator. Do not place actual passwords in the repository.
+Seed clearly labeled demo accounts for Purchasing Officer, manager, finance, director, and administrator roles. Do not place actual passwords in the repository.
 
 ### DEMO-002 Demo data
 
-Seed synthetic departments, profiles, workflow rules, draft requests, pending requests at different stages, approved and rejected requests, and audit events.
+Seed synthetic departments, profiles, approval rules, draft invoices, pending invoices at different stages, approved and rejected invoices, and audit events.
 
 ### DEMO-003 Portfolio presentation
 
@@ -301,7 +301,7 @@ The implementation may add supporting tables when justified.
 - No secrets committed to Git.
 - Server-side validation for mutations.
 - RLS enabled and tested.
-- Controlled workflow state transitions.
+- Controlled approval state transitions.
 
 ### NFR-002 Maintainability
 
@@ -320,7 +320,7 @@ The implementation may add supporting tables when justified.
 
 ### NFR-004 Reliability
 
-- Atomic operations for workflow submission and transitions.
+- Atomic operations for invoice submission and approval transitions.
 - Helpful error messages without exposing secrets.
 - Build, lint, and type-check must pass before release.
 
@@ -333,56 +333,76 @@ The implementation may add supporting tables when justified.
 
 ## 13. Acceptance scenarios
 
-### AC-001 Low-value request
+### AC-001 Low-value invoice
 
-Given an employee submits a request for $200, when the manager approves it, then the request becomes approved.
+Given a Purchasing Officer submits an invoice for $200, when the Manager Approver approves it, then the invoice becomes Approved for Payment.
 
-### AC-002 Medium-value request
+### AC-002 Medium-value invoice
 
-Given an employee submits a request for $1,500, when the manager approves it, then it moves to finance; when finance approves it, then it becomes approved.
+Given a Purchasing Officer submits an invoice for $1,500, when the Manager Approver approves it, then it moves to Finance Review; when the Finance Approver approves it, then it becomes Approved for Payment.
 
-### AC-003 High-value request
+### AC-003 High-value invoice
 
-Given an employee submits a request for $8,000, when manager and finance approve it in order, then it moves to the director; when the director approves it, then it becomes approved.
+Given a Purchasing Officer submits an invoice for $8,000, when manager and finance approve it in order, then it moves to Director Approval; when the Director Approver approves it, then it becomes Approved for Payment.
 
 ### AC-004 Unauthorized approval
 
-Given a user is not the assigned approver, when they attempt to approve a request, then the operation is rejected and the workflow remains unchanged.
+Given a user is not the assigned approver, when they attempt to approve an invoice, then the operation is rejected and the approval flow remains unchanged.
 
 ### AC-005 Stage skipping
 
-Given a request is awaiting manager approval, when finance attempts to approve it, then the operation is rejected.
+Given an invoice is awaiting manager approval, when finance attempts to approve it, then the operation is rejected.
 
-### AC-006 Submitted request editing
+### AC-006 Submitted invoice editing
 
-Given an employee has submitted a request, when they attempt to edit its amount, then the operation is rejected.
+Given a Purchasing Officer has submitted an invoice, when they attempt to edit its amount outside an authorised information-response flow, then the operation is rejected.
 
 ### AC-007 Rejection
 
-Given an active approver rejects a request, then the request becomes rejected, remaining approval steps cannot be completed, and an audit entry is created.
+Given an active approver rejects an invoice, then the invoice becomes rejected, remaining approval steps cannot be completed, and an audit entry is created.
 
 ### AC-008 RLS isolation
 
-Given two employees exist, when employee A queries requests, then employee A cannot access employee B's private requests.
+Given two Purchasing Officers exist, when Purchasing Officer A queries invoices, then Purchasing Officer A cannot access Purchasing Officer B's private invoices.
 
-### AC-009 Reviewer requests changes
+### AC-009 Reviewer requests information
 
-Given an assigned active reviewer requests clarification, when the request is
-returned to the employee, then the request becomes `awaiting_employee_response`,
-the active step becomes `changes_requested`, the employee receives an unread
+Given an assigned active reviewer requests clarification, when the invoice is
+returned to the Purchasing Officer, then the invoice becomes `awaiting_employee_response`,
+the active step becomes `changes_requested`, the Purchasing Officer receives an unread
 notification, and no later stage is activated.
 
-### AC-010 Employee responds to requested changes
+### AC-010 Purchasing Officer responds to requested information
 
-Given an employee responds to an open change request without changing material
-fields, when the response is submitted, then the request returns to the same
+Given a Purchasing Officer responds to an open information request without changing material
+fields, when the response is submitted, then the invoice returns to the same
 reviewer and the same approval stage.
 
 ### AC-011 Material change restart
 
-Given an employee changes amount, currency, department, category, or business
+Given a Purchasing Officer changes amount, currency, department, category, or business
 justification while responding, when the response is submitted, then the
-workflow is re-evaluated and approval restarts from Manager.
+approval path is re-evaluated and approval restarts from Manager.
+
+### AC-012 Purchasing Officer creation
+
+Given a Purchasing Officer is authenticated, when they open the invoice creation page, then they may create and submit an invoice.
+
+### AC-013 Manager creation restriction
+
+Given a Manager Approver is authenticated, when they attempt to access the invoice creation route or creation RPC, then access is denied.
+
+### AC-014 Finance creation restriction
+
+Given a Finance Approver is authenticated, when they attempt to create an invoice, then access is denied.
+
+### AC-015 Director creation restriction
+
+Given a Director Approver is authenticated, when they attempt to create an invoice, then access is denied.
+
+### AC-016 Administrator creation restriction
+
+Given an Administrator is authenticated, when they attempt to create an invoice, then access is denied unless a future requirement explicitly allows administrator invoice creation.
 
 ## 14. Recommended implementation order
 
@@ -391,8 +411,8 @@ workflow is re-evaluated and approval restarts from Manager.
 3. Create Supabase project and environment variables.
 4. Add schema migrations and seed data.
 5. Implement authentication and profiles.
-6. Implement request drafts and submission.
-7. Implement workflow generation.
+6. Implement invoice drafts and submission.
+7. Implement approval path generation.
 8. Implement approval actions.
 9. Add RLS policies and security tests.
 10. Add dashboards and tables.

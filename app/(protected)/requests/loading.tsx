@@ -4,7 +4,7 @@ export default function RequestsLoading() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Loading requests</CardTitle>
+        <CardTitle>Loading invoices</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-3">
         {Array.from({ length: 5 }).map((_, index) => (

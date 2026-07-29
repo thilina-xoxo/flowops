@@ -32,23 +32,24 @@ export default async function DashboardPage() {
   const pendingApprovals = approvalsResult.data.filter(
     (approval) => approval.stepStatus === "active"
   );
+  const isPurchasingOfficer = profile?.role === "employee";
 
   return (
     <div className="grid gap-6">
       <PageHeader
-        title="Dashboard"
-        description={`Welcome back${profile?.fullName ? `, ${profile.fullName}` : ""}. Track your request work and approval activity from one secure workspace.`}
-        action={
+        title={getDashboardTitle(profile?.role)}
+        description={getDashboardDescription(profile?.role, profile?.fullName)}
+        action={isPurchasingOfficer ? (
           <Link href="/requests/new" className={cn(buttonVariants())}>
-            New request
+            Create Invoice
           </Link>
-        }
+        ) : null}
       />
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="My drafts" value={counts.draft} />
+        <MetricCard label="Draft invoices" value={counts.draft} />
         <MetricCard label="Awaiting approval" value={counts.pending} />
-        <MetricCard label="Approved" value={counts.approved} />
+        <MetricCard label="Approved for payment" value={counts.approved} />
         <MetricCard label="Rejected" value={counts.rejected} />
       </section>
 
@@ -57,7 +58,7 @@ export default async function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ClipboardList className="size-4" aria-hidden="true" />
-              Recent requests
+              {isPurchasingOfficer ? "Recent invoices" : "Recent invoice records"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -71,7 +72,7 @@ export default async function DashboardPage() {
                           href={`/requests/${request.id}`}
                           className="font-medium hover:underline"
                         >
-                          {request.title ?? "Untitled draft"}
+                          {request.title ?? "Untitled invoice draft"}
                         </Link>
                         <p className="mt-1 text-sm text-muted-foreground">
                           {request.category ?? "Uncategorized"} ·{" "}
@@ -85,10 +86,10 @@ export default async function DashboardPage() {
               </ol>
             ) : (
               <EmptyState
-                title="No requests yet"
-                text="Create your first request when you are ready to start an approval workflow."
+                title="No invoices yet"
+                text="Create your first supplier invoice when it is ready for approval."
                 href="/requests/new"
-                action="Create request"
+                action="Create Invoice"
               />
             )}
           </CardContent>
@@ -98,13 +99,13 @@ export default async function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck className="size-4" aria-hidden="true" />
-              {profile?.role === "employee"
-                ? "Requests requiring your attention"
-                : "Work requiring attention"}
+              {isPurchasingOfficer
+                ? "Invoices requiring your attention"
+                : "Invoices requiring review"}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {profile?.role === "employee" ? (
+            {isPurchasingOfficer ? (
               attentionResult.data.length ? (
                 <ol className="grid gap-3">
                   {attentionResult.data.slice(0, 5).map((changeRequest) => (
@@ -113,7 +114,7 @@ export default async function DashboardPage() {
                         href={`/requests/${changeRequest.requestId}`}
                         className="font-medium hover:underline"
                       >
-                        {changeRequest.requestTitle ?? "Untitled request"}
+                        {changeRequest.requestTitle ?? "Untitled invoice"}
                       </Link>
                       <p className="mt-1 text-muted-foreground">
                         {formatStatus(changeRequest.requestType)} requested by{" "}
@@ -126,7 +127,7 @@ export default async function DashboardPage() {
                 <div className="text-sm">
                   <p className="font-medium">You&apos;re all caught up</p>
                   <p className="mt-1 text-muted-foreground">
-                    No requests currently require additional information or updates from you.
+                    No invoices currently require additional information or updates from you.
                   </p>
                 </div>
               )
@@ -138,10 +139,10 @@ export default async function DashboardPage() {
                       href={`/requests/${approval.requestId}`}
                       className="font-medium hover:underline"
                     >
-                      {approval.requestTitle ?? "Untitled request"}
+                      {approval.requestTitle ?? "Untitled invoice"}
                     </Link>
                     <p className="mt-1 text-muted-foreground">
-                      {formatStatus(approval.stage)} approval ·{" "}
+                      {formatStatus(approval.stage)} review ·{" "}
                       {formatDate(approval.submittedAt)}
                     </p>
                   </li>
@@ -149,7 +150,7 @@ export default async function DashboardPage() {
               </ol>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No approvals require your attention.
+                No invoices require your review.
               </p>
             )}
           </CardContent>
@@ -180,6 +181,41 @@ export default async function DashboardPage() {
       ) : null}
     </div>
   );
+}
+
+function getDashboardTitle(role?: string) {
+  if (role === "employee") return "Invoice Dashboard";
+  if (role === "manager") return "Manager Approvals";
+  if (role === "finance") return "Finance Review";
+  if (role === "director") return "Director Approvals";
+  if (role === "administrator") return "Administration Dashboard";
+  return "Dashboard";
+}
+
+function getDashboardDescription(role?: string, fullName?: string) {
+  const greeting = fullName ? `Welcome back, ${fullName}. ` : "";
+
+  if (role === "employee") {
+    return `${greeting}Create supplier invoices, track approval progress, and respond to requests for additional information.`;
+  }
+
+  if (role === "manager") {
+    return `${greeting}Review assigned supplier invoices and make timely approval decisions.`;
+  }
+
+  if (role === "finance") {
+    return `${greeting}Validate invoice and payment details before final authorisation.`;
+  }
+
+  if (role === "director") {
+    return `${greeting}Review and authorise high-value invoices assigned to you.`;
+  }
+
+  if (role === "administrator") {
+    return `${greeting}Monitor invoice approval activity and manage configured approval rules.`;
+  }
+
+  return `${greeting}Track invoice approvals from one secure workspace.`;
 }
 
 function MetricCard({ label, value }: { label: string; value: number }) {

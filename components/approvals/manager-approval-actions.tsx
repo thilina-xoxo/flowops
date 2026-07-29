@@ -71,7 +71,7 @@ export function ManagerApprovalActions({
           id={`${stepId}-approval-comment`}
           value={comment}
           onChange={(event) => setComment(event.target.value)}
-          placeholder="Optional context for the approval"
+          placeholder="Optional context for approving this invoice"
           rows={2}
           maxLength={1000}
         />
@@ -82,7 +82,7 @@ export function ManagerApprovalActions({
           id={`${stepId}-rejection-reason`}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
-          placeholder="Required when rejecting"
+          placeholder="Required when rejecting this invoice"
           rows={2}
           maxLength={1000}
         />
@@ -90,7 +90,7 @@ export function ManagerApprovalActions({
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={isPending} onClick={() => setDecision("approve")}>
           <CheckCircle2 />
-          Approve
+          Approve Invoice
         </Button>
         <Button
           type="button"
@@ -99,19 +99,19 @@ export function ManagerApprovalActions({
           onClick={() => setDecision("reject")}
         >
           <XCircle />
-          Reject
+          Reject Invoice
         </Button>
         <RequestChangesDialog stepId={stepId} />
       </div>
       {decision ? (
         <div className="rounded-lg border bg-background p-3 text-sm">
           <p className="font-medium">
-            {decision === "approve" ? "Approve this request?" : "Reject this request?"}
+            {decision === "approve" ? "Approve this invoice?" : "Reject this invoice?"}
           </p>
           <p className="mt-1 text-muted-foreground">
             {decision === "approve"
-              ? "This will advance the workflow to the next stage or complete the request."
-              : "This will stop the workflow and mark the request as rejected."}
+              ? "This will advance the invoice to the next approval stage or approve it for payment."
+              : "This will stop the approval flow and mark the invoice as rejected."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button

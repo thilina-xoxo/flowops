@@ -60,16 +60,16 @@ const notificationsMenu = readFileSync(
 
 describe("request changes and employee response workflow", () => {
   it("replaces employee approval workload wording with employee attention wording", () => {
-    expect(dashboardPage).toContain("Requests requiring your attention");
+    expect(dashboardPage).toContain("Invoices requiring your attention");
     expect(dashboardPage).toContain("You&apos;re all caught up");
     expect(dashboardPage).toContain(
-      "No requests currently require additional information or updates from you."
+      "No invoices currently require additional information or updates from you."
     );
   });
 
   it("lets assigned reviewers request clarification, documents, corrections, or other info", () => {
     expect(approvalActions).toContain("RequestChangesDialog");
-    expect(requestChangesDialog).toContain("Request Changes");
+    expect(requestChangesDialog).toContain("Request Information");
     expect(changeRequestValidation).toContain("clarification");
     expect(changeRequestValidation).toContain("supporting_document");
     expect(changeRequestValidation).toContain("correct_request_details");
@@ -144,7 +144,7 @@ describe("request changes and employee response workflow", () => {
   it("loads employee attention, request panel, and notification data for the UI", () => {
     expect(requestData).toContain("getMyAttentionRequests");
     expect(requestData).toContain("activeChangeRequest");
-    expect(changeRequestPanel).toContain("Changes requested");
+    expect(changeRequestPanel).toContain("Additional information required");
     expect(notificationsMenu).toContain("markNotificationRead");
   });
 });

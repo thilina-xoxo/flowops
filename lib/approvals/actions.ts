@@ -58,7 +58,7 @@ export async function approveManagerStep(
   });
 
   if (error || !data) {
-    return { ok: false, message: error?.message ?? "Could not approve request." };
+    return { ok: false, message: error?.message ?? "Could not approve invoice." };
   }
 
   revalidatePath("/approvals");
@@ -84,7 +84,7 @@ export async function rejectManagerStep(
   });
 
   if (error || !data) {
-    return { ok: false, message: error?.message ?? "Could not reject request." };
+    return { ok: false, message: error?.message ?? "Could not reject invoice." };
   }
 
   revalidatePath("/approvals");
@@ -110,7 +110,7 @@ export async function approveFinanceStep(
   });
 
   if (error || !data) {
-    return { ok: false, message: error?.message ?? "Could not approve request." };
+    return { ok: false, message: error?.message ?? "Could not approve invoice." };
   }
 
   revalidatePath("/approvals");
@@ -136,7 +136,7 @@ export async function rejectFinanceStep(
   });
 
   if (error || !data) {
-    return { ok: false, message: error?.message ?? "Could not reject request." };
+    return { ok: false, message: error?.message ?? "Could not reject invoice." };
   }
 
   revalidatePath("/approvals");
@@ -162,7 +162,7 @@ export async function approveDirectorStep(
   });
 
   if (error || !data) {
-    return { ok: false, message: error?.message ?? "Could not approve request." };
+    return { ok: false, message: error?.message ?? "Could not approve invoice." };
   }
 
   revalidatePath("/approvals");
@@ -188,7 +188,7 @@ export async function rejectDirectorStep(
   });
 
   if (error || !data) {
-    return { ok: false, message: error?.message ?? "Could not reject request." };
+    return { ok: false, message: error?.message ?? "Could not reject invoice." };
   }
 
   revalidatePath("/approvals");
@@ -211,7 +211,7 @@ export async function requestChangesForApprovalStep(
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Invalid change request.",
+      message: parsed.error.issues[0]?.message ?? "Invalid information request.",
     };
   }
 
@@ -225,11 +225,11 @@ export async function requestChangesForApprovalStep(
   });
 
   if (error || !data) {
-    return { ok: false, message: error?.message ?? "Could not request changes." };
+    return { ok: false, message: error?.message ?? "Could not request information." };
   }
 
   revalidatePath("/approvals");
   revalidatePath("/dashboard");
   revalidatePath("/", "layout");
-  return { ok: true, message: "Changes requested from the employee." };
+  return { ok: true, message: "Information requested from the Purchasing Officer." };
 }

@@ -16,8 +16,8 @@ export default function LoginPage() {
           <ProductMark />
           <CardTitle className="pt-4">Sign in to FlowOps</CardTitle>
           <CardDescription>
-            Access your secure workspace for requests, approvals, documents,
-            and operational history.
+            Access your secure workspace for invoice submissions, approvals,
+            documents, and payment authorisation history.
           </CardDescription>
         </CardHeader>
         <CardContent>

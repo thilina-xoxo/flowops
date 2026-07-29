@@ -22,7 +22,7 @@ export function ApprovalTimeline({ steps }: { steps: TimelineStep[] }) {
   if (!steps.length) {
     return (
       <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-        Approval stages will appear after this request is submitted.
+        Approval stages will appear after this invoice is submitted.
       </p>
     );
   }

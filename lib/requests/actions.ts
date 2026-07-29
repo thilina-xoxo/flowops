@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { z } from "zod";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getAuthenticatedProfile } from "@/lib/data/profiles";
 import {
   draftRequestSchema,
   submitRequestSchema,
@@ -61,10 +62,16 @@ type RequestRpcArgs = {
 export async function saveDraftRequest(
   values: RequestFormValues
 ): Promise<RequestActionState> {
+  const profile = await getAuthenticatedProfile();
+
+  if (profile?.role !== "employee") {
+    return { ok: false, message: "Only Purchasing Officers can create invoice submissions." };
+  }
+
   const parsed = draftRequestSchema.safeParse(values);
 
   if (!parsed.success) {
-    return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid draft." };
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid invoice draft." };
   }
 
   const supabase = (await createSupabaseServerClient()) as unknown as RequestRpcClient;
@@ -74,7 +81,7 @@ export async function saveDraftRequest(
   );
 
   if (error || !data) {
-    return { ok: false, message: error?.message ?? "Could not save draft." };
+    return { ok: false, message: error?.message ?? "Could not save invoice draft." };
   }
 
   revalidatePath("/requests");
@@ -84,12 +91,18 @@ export async function saveDraftRequest(
 export async function createAndSubmitRequest(
   values: RequestFormValues
 ): Promise<RequestActionState> {
+  const profile = await getAuthenticatedProfile();
+
+  if (profile?.role !== "employee") {
+    return { ok: false, message: "Only Purchasing Officers can create invoice submissions." };
+  }
+
   const parsed = submitRequestSchema.safeParse(values);
 
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Invalid request.",
+      message: parsed.error.issues[0]?.message ?? "Invalid invoice.",
     };
   }
 
@@ -100,7 +113,7 @@ export async function createAndSubmitRequest(
   );
 
   if (error || !data) {
-    return { ok: false, message: error?.message ?? "Could not submit request." };
+    return { ok: false, message: error?.message ?? "Could not submit invoice." };
   }
 
   revalidatePath("/requests");
@@ -141,7 +154,7 @@ export async function submitExistingDraftRequest(
   });
 
   if (error || !data) {
-    return { ok: false, message: error?.message ?? "Could not submit request." };
+    return { ok: false, message: error?.message ?? "Could not submit invoice." };
   }
 
   revalidatePath("/requests");

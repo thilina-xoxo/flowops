@@ -69,20 +69,20 @@ export function RequestChangesDialog({ stepId }: { stepId: string }) {
     <>
       <Button type="button" variant="outline" disabled={isPending} onClick={() => setIsOpen(true)}>
         <MessageSquareWarning />
-        Request Changes
+        Request Information
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Request changes</DialogTitle>
+            <DialogTitle>Request information</DialogTitle>
             <DialogDescription>
-              Return this request to the employee for clarification, corrections, or supporting
-              information.
+              Return this invoice to the Purchasing Officer for clarification, corrections, or
+              supporting documents.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor={`${stepId}-change-type`}>Request type</Label>
+              <Label htmlFor={`${stepId}-change-type`}>Information type</Label>
               <select
                 id={`${stepId}-change-type`}
                 value={requestType}
@@ -97,7 +97,7 @@ export function RequestChangesDialog({ stepId }: { stepId: string }) {
               </select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor={`${stepId}-response-mode`}>Allowed employee response</Label>
+              <Label htmlFor={`${stepId}-response-mode`}>Allowed Purchasing Officer response</Label>
               <select
                 id={`${stepId}-response-mode`}
                 value={responseMode}
@@ -119,7 +119,7 @@ export function RequestChangesDialog({ stepId }: { stepId: string }) {
                 onChange={(event) => setMessage(event.target.value)}
                 rows={4}
                 maxLength={1000}
-                placeholder="Explain what the employee should provide or correct."
+                placeholder="Explain what the Purchasing Officer should provide or correct."
               />
             </div>
             {allowsFieldEdits ? (

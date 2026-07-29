@@ -27,8 +27,8 @@ export default async function EditRequestPage({
   return (
     <div className="grid gap-6">
       <PageHeader
-        title="Edit draft"
-        description="Update this draft before it enters the approval workflow."
+        title="Edit invoice draft"
+        description="Update this draft before it is submitted for approval."
       />
       <RequestForm
         departmentName={request.departmentName}
@@ -45,7 +45,7 @@ export default async function EditRequestPage({
         }}
         onSaveDraft={updateDraftRequest.bind(null, request.id)}
         onSubmitRequest={() => submitExistingDraftRequest(request.id)}
-        submitLabel="Submit draft"
+        submitLabel="Submit for Approval"
       />
     </div>
   );

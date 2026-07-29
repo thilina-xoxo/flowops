@@ -14,11 +14,11 @@ export const metadata: Metadata = {
     template: "%s | FlowOps",
   },
   description:
-    "Manage requests, approvals, documents, and audit history in one secure workspace.",
+    "Submit, review, approve, and prepare supplier invoices for payment through a controlled and auditable process.",
   openGraph: {
     title: "FlowOps",
     description:
-      "Business Workflow Management for secure request and approval operations.",
+      "Invoice Approval Management for secure supplier invoice review and payment authorisation.",
     siteName: "FlowOps",
     type: "website",
   },

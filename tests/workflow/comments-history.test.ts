@@ -93,7 +93,7 @@ describe("comments and approval history", () => {
 
   it("shows approval timeline steps in workflow order", () => {
     expect(requestData).toContain(".order(\"step_order\", { ascending: true })");
-    expect(requestDetailPage).toContain("Approval timeline");
+    expect(requestDetailPage).toContain("Approval Progress");
     expect(approvalTimeline).toContain("formatDateTime(step.activatedAt)");
   });
 

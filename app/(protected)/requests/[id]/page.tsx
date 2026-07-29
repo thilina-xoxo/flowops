@@ -33,19 +33,19 @@ export default async function RequestDetailPage({
   return (
     <div className="grid gap-6">
       <PageHeader
-        title={request.title ?? "Untitled draft"}
-        description={`${request.referenceNumber ?? "No reference"} · ${formatCurrency(request.amount, request.currency)} · ${request.requesterName ?? "Unknown requester"}`}
+        title={request.title ?? "Untitled invoice draft"}
+        description={`${request.referenceNumber ?? "No invoice number"} · ${formatCurrency(request.amount, request.currency)} · ${request.requesterName ?? "Unknown submitter"}`}
         action={canEditDraft ? <RequestDetailActions requestId={request.id} /> : null}
       />
 
       <Link href="/requests" className="w-fit text-sm text-muted-foreground hover:underline">
-        Back to requests
+        Back to invoices
       </Link>
 
       <section className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-4">
         <Detail label="Status" value={<StatusBadge status={request.status} />} />
-        <Detail label="Amount" value={formatCurrency(request.amount, request.currency)} />
-        <Detail label="Requester" value={request.requesterName ?? "Unknown"} />
+        <Detail label="Invoice amount" value={formatCurrency(request.amount, request.currency)} />
+        <Detail label="Submitted by" value={request.requesterName ?? "Unknown"} />
         <Detail label="Created" value={formatDate(request.createdAt)} />
       </section>
 
@@ -61,7 +61,7 @@ export default async function RequestDetailPage({
         <div className="grid gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Overview</CardTitle>
+              <CardTitle>Invoice overview</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-5">
               <div className="grid gap-2 text-sm">
@@ -70,12 +70,12 @@ export default async function RequestDetailPage({
               </div>
               <dl className="grid gap-4 text-sm md:grid-cols-2">
                 <Detail label="Category" value={request.category ?? "Not set"} />
-                <Detail label="Required by" value={formatDate(request.requiredBy)} />
+                <Detail label="Payment due date" value={formatDate(request.requiredBy)} />
                 <Detail label="Department" value={request.departmentName ?? "Not assigned"} />
-                <Detail label="Workflow rule" value={request.workflowRuleName ?? "Not assigned"} />
-                <Detail label="Supplier" value={request.supplierName ?? "Not set"} />
+                <Detail label="Approval rule" value={request.workflowRuleName ?? "Not assigned"} />
+                <Detail label="Supplier name" value={request.supplierName ?? "Not set"} />
                 <Detail label="Cost centre" value={request.costCenter ?? "Not set"} />
-                <Detail label="Reference" value={request.referenceNumber ?? "Not set"} />
+                <Detail label="Invoice number" value={request.referenceNumber ?? "Not set"} />
                 <Detail label="Updated" value={formatDate(request.updatedAt)} />
               </dl>
             </CardContent>
@@ -83,7 +83,7 @@ export default async function RequestDetailPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>Approval timeline</CardTitle>
+              <CardTitle>Approval Progress</CardTitle>
             </CardHeader>
             <CardContent>
               <ApprovalTimeline steps={request.approvalSteps} />
@@ -92,7 +92,7 @@ export default async function RequestDetailPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>Activity</CardTitle>
+              <CardTitle>Invoice History</CardTitle>
             </CardHeader>
             <CardContent>
               {request.auditLogs.length ? (
@@ -126,7 +126,7 @@ export default async function RequestDetailPage({
                   ))}
                 </ol>
               ) : (
-                <p className="text-sm text-muted-foreground">No workflow activity recorded.</p>
+                <p className="text-sm text-muted-foreground">No invoice history recorded.</p>
               )}
             </CardContent>
           </Card>
@@ -135,7 +135,7 @@ export default async function RequestDetailPage({
         <div className="grid content-start gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Attachments</CardTitle>
+              <CardTitle>Invoice Documents</CardTitle>
             </CardHeader>
             <CardContent>
               <AttachmentsSection
@@ -148,7 +148,7 @@ export default async function RequestDetailPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>Comments</CardTitle>
+              <CardTitle>Discussion</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-5">
               <CommentForm requestId={request.id} />
@@ -173,7 +173,7 @@ export default async function RequestDetailPage({
                   ))}
                 </ol>
               ) : (
-                <p className="text-sm text-muted-foreground">No comments yet.</p>
+                <p className="text-sm text-muted-foreground">No discussion yet.</p>
               )}
             </CardContent>
           </Card>
@@ -181,7 +181,7 @@ export default async function RequestDetailPage({
       </div>
 
       <Link href="/requests" className={cn(buttonVariants({ variant: "outline" }), "w-fit")}>
-        Back to list
+        Back to invoices
       </Link>
     </div>
   );

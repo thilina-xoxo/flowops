@@ -68,7 +68,7 @@ export function NotificationsMenu({
                     href={`/requests/${notification.requestId}`}
                     className="text-xs font-medium text-primary hover:underline"
                   >
-                    Open request
+                    Open invoice
                   </Link>
                 ) : null}
               </DropdownMenuItem>

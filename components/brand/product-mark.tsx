@@ -22,7 +22,7 @@ export function ProductMark({
           <span
             className={cn("mt-1 block truncate text-xs text-muted-foreground", subtitleClassName)}
           >
-            Business Workflow Management
+            Invoice Approval Management
           </span>
         </span>
       ) : null}

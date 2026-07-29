@@ -55,10 +55,10 @@ export function StatusBadge({ status }: { status: string }) {
 function StatusIcon({ status }: { status: string }) {
   if (status === "draft") return <FilePenLine className="size-3" aria-hidden="true" />;
   if (status === "submitted") return <Send className="size-3" aria-hidden="true" />;
-  if (status.startsWith("pending") || status === "active" || status === "changes_requested") {
+  if (status === "awaiting_employee_response" || status === "changes_requested") {
     return <Clock3 className="size-3" aria-hidden="true" />;
   }
-  if (status === "awaiting_employee_response") {
+  if (status.startsWith("pending") || status === "active") {
     return <Clock3 className="size-3" aria-hidden="true" />;
   }
   if (status === "approved") return <CheckCircle2 className="size-3" aria-hidden="true" />;

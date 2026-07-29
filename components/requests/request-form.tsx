@@ -31,7 +31,7 @@ export function RequestForm({
   defaultValues,
   onSaveDraft,
   onSubmitRequest,
-  submitLabel = "Submit request",
+  submitLabel = "Submit for Approval",
 }: RequestFormProps) {
   const [isPending, startTransition] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -54,7 +54,7 @@ export function RequestForm({
       const result = await action(getValues());
 
       if (!result.ok) {
-        setActionError(result.message ?? "The request could not be saved.");
+        setActionError(result.message ?? "The invoice could not be saved.");
       }
     });
   }
@@ -64,27 +64,27 @@ export function RequestForm({
       <CardContent>
         <form className="grid gap-8 pt-6" onSubmit={handleSubmit(() => runAction(onSaveDraft))}>
           <FormSection
-            title="Request information"
-            description="Describe what is needed and why it supports business operations."
+            title="Invoice details"
+            description="Capture the supplier invoice and the business context reviewers need."
           >
             <div className="grid gap-2">
-              <Label htmlFor="title">Title <Required /></Label>
+              <Label htmlFor="title">Invoice title <Required /></Label>
               <Input
                 id="title"
                 aria-invalid={Boolean(errors.title)}
-                placeholder="Office equipment for operations team"
+                placeholder="Supplier invoice for operations software"
                 {...register("title")}
               />
               <FieldError message={errors.title?.message} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="category">Category <Required /></Label>
+              <Label htmlFor="category">Invoice category <Required /></Label>
               <select
                 id="category"
                 className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 {...register("category")}
               >
-                <option value="">Select category</option>
+                <option value="">Select invoice category</option>
                 {categoryOptions.map((category) => (
                   <option key={category} value={category}>
                     {category}
@@ -99,17 +99,17 @@ export function RequestForm({
                 id="businessJustification"
                 rows={5}
                 aria-invalid={Boolean(errors.businessJustification)}
-                placeholder="Explain the business need, expected outcome, and urgency."
+                placeholder="Explain the goods or services, business purpose, and payment context."
                 {...register("businessJustification")}
               />
               <FieldError message={errors.businessJustification?.message} />
             </div>
           </FormSection>
 
-          <FormSection title="Financial information">
+          <FormSection title="Supplier and payment information">
             <div className="grid gap-4 md:grid-cols-3">
               <div className="grid gap-2">
-                <Label htmlFor="amount">Amount <Required /></Label>
+                <Label htmlFor="amount">Invoice amount <Required /></Label>
                 <Input
                   id="amount"
                   type="number"
@@ -126,7 +126,7 @@ export function RequestForm({
                 <FieldError message={errors.currency?.message} />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="supplierName">Supplier</Label>
+                <Label htmlFor="supplierName">Supplier name</Label>
                 <Input id="supplierName" {...register("supplierName")} />
               </div>
             </div>
@@ -136,20 +136,20 @@ export function RequestForm({
                 <Input id="costCenter" {...register("costCenter")} />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="referenceNumber">Reference number</Label>
+                <Label htmlFor="referenceNumber">Invoice number</Label>
                 <Input id="referenceNumber" {...register("referenceNumber")} />
               </div>
             </div>
           </FormSection>
 
-          <FormSection title="Delivery details">
+          <FormSection title="Authorisation details">
             <div className="grid gap-4 md:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="department">Department</Label>
               <Input id="department" value={departmentName ?? "Not assigned"} readOnly />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="requiredBy">Required by <Required /></Label>
+                <Label htmlFor="requiredBy">Payment due date <Required /></Label>
                 <Input
                   id="requiredBy"
                   type="date"

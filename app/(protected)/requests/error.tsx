@@ -7,7 +7,7 @@ export default function RequestsError({ reset }: { reset: () => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Requests could not be loaded</CardTitle>
+        <CardTitle>Invoices could not be loaded</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-3">
         <p className="text-sm text-muted-foreground">

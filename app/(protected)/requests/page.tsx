@@ -4,27 +4,32 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { RequestsTable } from "@/components/requests/requests-table";
+import { getAuthenticatedProfile } from "@/lib/data/profiles";
 import { getMyRequests } from "@/lib/data/requests";
 import { cn } from "@/lib/utils";
 
 export default async function RequestsPage() {
-  const { data, error } = await getMyRequests();
+  const [profile, { data, error }] = await Promise.all([
+    getAuthenticatedProfile(),
+    getMyRequests(),
+  ]);
+  const canCreateInvoice = profile?.role === "employee";
 
   return (
     <div className="grid gap-6">
       <PageHeader
-        title="Requests"
-        description="Create, submit, and monitor purchase requests through their approval lifecycle."
-        action={
+        title="My Invoices"
+        description="Create, submit, and monitor supplier invoices through their approval lifecycle."
+        action={canCreateInvoice ? (
           <Link href="/requests/new" className={cn(buttonVariants())}>
-            New request
+            Create Invoice
           </Link>
-        }
+        ) : null}
       />
 
       <Card>
         <CardHeader>
-          <CardTitle>My requests</CardTitle>
+          <CardTitle>{canCreateInvoice ? "My invoices" : "Invoice records"}</CardTitle>
         </CardHeader>
         <CardContent>
           {error ? (

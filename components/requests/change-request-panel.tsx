@@ -80,7 +80,7 @@ export function ChangeRequestPanel({
     <section className="grid gap-4 rounded-xl border bg-card p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold">Changes requested</h2>
+          <h2 className="text-base font-semibold">Additional information required</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {changeRequest.requestedByName ?? "Reviewer"} requested a response on{" "}
             {formatDateTime(changeRequest.createdAt)}.
@@ -99,7 +99,7 @@ export function ChangeRequestPanel({
             </dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Request type</dt>
+            <dt className="text-muted-foreground">Information type</dt>
             <dd className="font-medium">{formatStatus(changeRequest.requestType)}</dd>
           </div>
           <div>
@@ -113,7 +113,7 @@ export function ChangeRequestPanel({
       {isOwner ? (
         <div className="grid gap-4">
           <div className="grid gap-2">
-            <Label htmlFor={`${changeRequest.id}-response`}>Employee response</Label>
+            <Label htmlFor={`${changeRequest.id}-response`}>Purchasing Officer response</Label>
             <Textarea
               id={`${changeRequest.id}-response`}
               value={responseMessage}
@@ -139,7 +139,7 @@ export function ChangeRequestPanel({
             <div className="grid gap-2 rounded-lg border p-3">
               <p className="text-sm font-medium">Response attachments</p>
               <p className="text-sm text-muted-foreground">
-                Upload files in the Attachments section, then select any files that should be
+                Upload files in the Invoice Documents section, then select any files that should be
                 linked to this response.
               </p>
               {request.attachments.length ? (
@@ -200,7 +200,7 @@ function CorrectionFields({
       ) : null}
       {allowedFields.includes("amount") ? (
         <Field
-          label="Amount"
+          label="Invoice amount"
           type="number"
           value={values.amount}
           onChange={(value) => onChange("amount", value)}
@@ -215,7 +215,7 @@ function CorrectionFields({
       ) : null}
       {allowedFields.includes("required_by") ? (
         <Field
-          label="Required by"
+          label="Payment due date"
           type="date"
           value={values.requiredBy}
           onChange={(value) => onChange("requiredBy", value)}
@@ -230,7 +230,7 @@ function CorrectionFields({
       ) : null}
       {allowedFields.includes("supplier_name") ? (
         <Field
-          label="Supplier"
+          label="Supplier name"
           value={values.supplierName}
           onChange={(value) => onChange("supplierName", value)}
         />
@@ -244,14 +244,14 @@ function CorrectionFields({
       ) : null}
       {allowedFields.includes("reference_number") ? (
         <Field
-          label="Reference number"
+          label="Invoice number"
           value={values.referenceNumber}
           onChange={(value) => onChange("referenceNumber", value)}
         />
       ) : null}
       {allowedFields.includes("department") ? (
         <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground md:col-span-2">
-          Department will be refreshed from your authenticated employee profile.
+          Department will be refreshed from your authenticated Purchasing Officer profile.
         </p>
       ) : null}
       {allowedFields.includes("business_justification") ? (
@@ -294,4 +294,3 @@ function Field({
     </div>
   );
 }
-

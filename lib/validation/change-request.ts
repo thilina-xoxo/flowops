@@ -51,7 +51,7 @@ export const requestChangesSchema = z
     ) {
       ctx.addIssue({
         code: "custom",
-        message: "Choose at least one field the employee may correct.",
+        message: "Choose at least one field the Purchasing Officer may correct.",
         path: ["allowedFields"],
       });
     }
@@ -70,4 +70,3 @@ export const employeeChangeResponseSchema = z.object({
   referenceNumber: z.string().trim().optional(),
   attachmentIds: z.array(z.string().uuid()).default([]),
 });
-

@@ -49,12 +49,12 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
       const result = await setWorkflowRuleActive(rule.id, !rule.isActive);
 
       if (!result.ok) {
-        setError(result.message ?? "Could not update workflow rule.");
+        setError(result.message ?? "Could not update approval rule.");
         return;
       }
 
       setConfirmRuleId(null);
-      setMessage(result.message ?? "Workflow rule updated.");
+      setMessage(result.message ?? "Approval rule updated.");
     });
   }
 
@@ -224,7 +224,7 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
           ))
         ) : (
           <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
-            No workflow rules match the current filters.
+            No approval rules match the current filters.
           </div>
         )}
       </div>
@@ -271,7 +271,7 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
           ) : (
             <TableRow>
               <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
-                No workflow rules found.
+                No approval rules found.
               </TableCell>
             </TableRow>
           )}
