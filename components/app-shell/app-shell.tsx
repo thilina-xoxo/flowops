@@ -1,46 +1,255 @@
+"use client";
+
 import Link from "next/link";
-import { ClipboardList, LayoutDashboard, Settings, ShieldCheck } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import {
+  ClipboardList,
+  FileClock,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { InitialsAvatar, ProductMark } from "@/components/brand/product-mark";
+import { Button, buttonVariants } from "@/components/ui/button";
+import type { AuthenticatedProfile } from "@/lib/data/profiles";
 import { cn } from "@/lib/utils";
+import { formatStatus } from "@/lib/formatters";
 
-const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/requests", label: "Requests", icon: ClipboardList },
-  { href: "/approvals", label: "Approvals", icon: ShieldCheck },
-  { href: "/admin", label: "Admin", icon: Settings },
+const baseNavItems = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["all"] },
+  { href: "/requests", label: "Requests", icon: ClipboardList, roles: ["all"] },
+  {
+    href: "/approvals",
+    label: "Approvals",
+    icon: ShieldCheck,
+    roles: ["manager", "finance", "director"],
+  },
+  {
+    href: "/admin/workflow-rules",
+    label: "Workflow Rules",
+    icon: FileClock,
+    roles: ["administrator"],
+  },
+  {
+    href: "/admin",
+    label: "Administration",
+    icon: Settings,
+    roles: ["administrator"],
+  },
 ];
 
-export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex min-h-16 w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between lg:px-6">
-          <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              F
-            </span>
-            <span>FlowOps</span>
-          </Link>
-          <nav aria-label="Primary navigation" className="flex flex-wrap gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
+export function AppShell({
+  children,
+  profile,
+}: Readonly<{ children: React.ReactNode; profile: AuthenticatedProfile | null }>) {
+  const pathname = usePathname();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const navItems = baseNavItems.filter(
+    (item) => item.roles.includes("all") || item.roles.includes(profile?.role ?? "")
+  );
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-                >
-                  <Icon aria-hidden="true" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+  return (
+    <div className="min-h-screen bg-muted/30 text-foreground">
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 hidden bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:flex lg:flex-col",
+          isCollapsed ? "w-20" : "w-64"
+        )}
+      >
+        <div className="box-border flex h-[var(--app-header-height)] items-center justify-between gap-2 border-b border-sidebar-border px-4">
+          <Link
+            href="/dashboard"
+            aria-label="FlowOps dashboard"
+            title={isCollapsed ? "FlowOps" : undefined}
+            className={cn("flex min-w-0 items-center", isCollapsed && "justify-center")}
+          >
+            <ProductMark
+              compact={isCollapsed}
+              subtitleClassName="text-sidebar-foreground/65"
+            />
+          </Link>
+          {!isCollapsed ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              aria-label="Collapse sidebar"
+              onClick={() => setIsCollapsed(true)}
+            >
+              <Menu />
+            </Button>
+          ) : null}
         </div>
-      </header>
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 lg:px-6">{children}</main>
+        <div className="flex min-h-0 flex-1 flex-col border-r border-sidebar-border">
+          <nav aria-label="Primary navigation" className="flex-1 space-y-1 px-3 py-4">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.href}
+                item={item}
+                pathname={pathname}
+                isCollapsed={isCollapsed}
+              />
+            ))}
+          </nav>
+          <div className="border-t border-sidebar-border p-3">
+            {isCollapsed ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="mb-3 w-full text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                aria-label="Expand sidebar"
+                onClick={() => setIsCollapsed(false)}
+              >
+                <Menu />
+              </Button>
+            ) : null}
+            <UserPanel profile={profile} isCollapsed={isCollapsed} />
+          </div>
+        </div>
+      </aside>
+
+      <div className={cn("transition-[padding] duration-200", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
+        <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+          <div className="box-border flex h-[var(--app-header-height)] items-center justify-between gap-3 px-4 lg:px-6">
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="lg:hidden"
+                aria-label="Open navigation"
+                onClick={() => setIsMenuOpen(true)}
+              >
+                <Menu />
+              </Button>
+              <div className="lg:hidden">
+                <ProductMark compact />
+              </div>
+              <div className="hidden truncate text-sm font-medium text-muted-foreground sm:block">
+                {getPageContext(pathname)}
+              </div>
+            </div>
+            <form action="/logout" method="post">
+              <Button type="submit" variant="outline" size="sm">
+                <LogOut />
+                Sign out
+              </Button>
+            </form>
+          </div>
+        </header>
+
+        {isMenuOpen ? (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <button
+              type="button"
+              className="absolute inset-0 bg-black/20"
+              aria-label="Close navigation"
+              onClick={() => setIsMenuOpen(false)}
+            />
+            <div className="relative flex h-full w-80 max-w-[86vw] flex-col border-r bg-background">
+              <div className="box-border flex h-[var(--app-header-height)] items-center justify-between border-b px-4">
+                <ProductMark />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close navigation"
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  <X />
+                </Button>
+              </div>
+              <nav aria-label="Mobile navigation" className="flex-1 space-y-1 px-3 py-4">
+                {navItems.map((item) => (
+                  <NavLink
+                    key={item.href}
+                    item={item}
+                    pathname={pathname}
+                    isCollapsed={false}
+                    onNavigate={() => setIsMenuOpen(false)}
+                  />
+                ))}
+              </nav>
+              <UserPanel profile={profile} isCollapsed={false} />
+            </div>
+          </div>
+        ) : null}
+
+        <main className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-5 sm:px-5 lg:px-6 lg:py-6">
+          {children}
+        </main>
+      </div>
     </div>
   );
+}
+
+function NavLink({
+  item,
+  pathname,
+  isCollapsed,
+  onNavigate,
+}: {
+  item: (typeof baseNavItems)[number];
+  pathname: string;
+  isCollapsed: boolean;
+  onNavigate?: () => void;
+}) {
+  const Icon = item.icon;
+  const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      title={item.label}
+      aria-current={isActive ? "page" : undefined}
+      className={cn(
+        buttonVariants({ variant: "ghost" }),
+        "h-10 w-full justify-start gap-3 px-3 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+        isCollapsed && "justify-center px-0",
+        isActive && "bg-sidebar-accent text-sidebar-accent-foreground"
+      )}
+    >
+      <Icon aria-hidden="true" />
+      {!isCollapsed ? <span>{item.label}</span> : <span className="sr-only">{item.label}</span>}
+    </Link>
+  );
+}
+
+function UserPanel({
+  profile,
+  isCollapsed,
+}: {
+  profile: AuthenticatedProfile | null;
+  isCollapsed: boolean;
+}) {
+  return (
+    <div className={cn("flex min-w-0 items-center gap-3", isCollapsed && "justify-center")}>
+      <InitialsAvatar name={profile?.fullName} />
+      {!isCollapsed ? (
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium">{profile?.fullName ?? "FlowOps user"}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {formatStatus(profile?.role ?? "User")}
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function getPageContext(pathname: string) {
+  if (pathname.startsWith("/requests")) return "Requests and supporting documents";
+  if (pathname.startsWith("/approvals")) return "Approval queue";
+  if (pathname.startsWith("/admin/workflow-rules")) return "Workflow rule management";
+  if (pathname.startsWith("/admin")) return "Administration";
+  return "Business Workflow Management";
 }

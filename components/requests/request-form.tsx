@@ -5,7 +5,7 @@ import { useTransition, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,64 +61,24 @@ export function RequestForm({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Purchase request</CardTitle>
-      </CardHeader>
       <CardContent>
-        <form className="grid gap-5" onSubmit={handleSubmit(() => runAction(onSaveDraft))}>
-          <div className="grid gap-2">
-            <Label htmlFor="title">Title</Label>
-            <Input id="title" aria-invalid={Boolean(errors.title)} {...register("title")} />
-            <FieldError message={errors.title?.message} />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="businessJustification">Business justification</Label>
-            <Textarea
-              id="businessJustification"
-              aria-invalid={Boolean(errors.businessJustification)}
-              {...register("businessJustification")}
-            />
-            <FieldError message={errors.businessJustification?.message} />
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
+        <form className="grid gap-8 pt-6" onSubmit={handleSubmit(() => runAction(onSaveDraft))}>
+          <FormSection
+            title="Request information"
+            description="Describe what is needed and why it supports business operations."
+          >
             <div className="grid gap-2">
-              <Label htmlFor="amount">Amount</Label>
+              <Label htmlFor="title">Title <Required /></Label>
               <Input
-                id="amount"
-                type="number"
-                min="0"
-                step="0.01"
-                aria-invalid={Boolean(errors.amount)}
-                {...register("amount")}
+                id="title"
+                aria-invalid={Boolean(errors.title)}
+                placeholder="Office equipment for operations team"
+                {...register("title")}
               />
-              <FieldError message={errors.amount?.message} />
+              <FieldError message={errors.title?.message} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="currency">Currency</Label>
-              <Input id="currency" maxLength={3} {...register("currency")} />
-              <FieldError message={errors.currency?.message} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="requiredBy">Required by</Label>
-              <Input
-                id="requiredBy"
-                type="date"
-                aria-invalid={Boolean(errors.requiredBy)}
-                {...register("requiredBy")}
-              />
-              <FieldError message={errors.requiredBy?.message} />
-            </div>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="department">Department</Label>
-              <Input id="department" value={departmentName ?? "Not assigned"} readOnly />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="category">Category</Label>
+              <Label htmlFor="category">Category <Required /></Label>
               <select
                 id="category"
                 className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -133,22 +93,73 @@ export function RequestForm({
               </select>
               <FieldError message={errors.category?.message} />
             </div>
-          </div>
+            <div className="grid gap-2">
+              <Label htmlFor="businessJustification">Business justification <Required /></Label>
+              <Textarea
+                id="businessJustification"
+                rows={5}
+                aria-invalid={Boolean(errors.businessJustification)}
+                placeholder="Explain the business need, expected outcome, and urgency."
+                {...register("businessJustification")}
+              />
+              <FieldError message={errors.businessJustification?.message} />
+            </div>
+          </FormSection>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <FormSection title="Financial information">
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid gap-2">
+                <Label htmlFor="amount">Amount <Required /></Label>
+                <Input
+                  id="amount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  aria-invalid={Boolean(errors.amount)}
+                  {...register("amount")}
+                />
+                <FieldError message={errors.amount?.message} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="currency">Currency <Required /></Label>
+                <Input id="currency" maxLength={3} {...register("currency")} />
+                <FieldError message={errors.currency?.message} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="supplierName">Supplier</Label>
+                <Input id="supplierName" {...register("supplierName")} />
+              </div>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="costCenter">Cost centre</Label>
+                <Input id="costCenter" {...register("costCenter")} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="referenceNumber">Reference number</Label>
+                <Input id="referenceNumber" {...register("referenceNumber")} />
+              </div>
+            </div>
+          </FormSection>
+
+          <FormSection title="Delivery details">
+            <div className="grid gap-4 md:grid-cols-2">
             <div className="grid gap-2">
-              <Label htmlFor="supplierName">Supplier name</Label>
-              <Input id="supplierName" {...register("supplierName")} />
+              <Label htmlFor="department">Department</Label>
+              <Input id="department" value={departmentName ?? "Not assigned"} readOnly />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="costCenter">Cost center</Label>
-              <Input id="costCenter" {...register("costCenter")} />
+                <Label htmlFor="requiredBy">Required by <Required /></Label>
+                <Input
+                  id="requiredBy"
+                  type="date"
+                  aria-invalid={Boolean(errors.requiredBy)}
+                  {...register("requiredBy")}
+                />
+                <FieldError message={errors.requiredBy?.message} />
+              </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="referenceNumber">Reference number</Label>
-              <Input id="referenceNumber" {...register("referenceNumber")} />
-            </div>
-          </div>
+          </FormSection>
 
           {actionError ? (
             <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -180,4 +191,30 @@ function FieldError({ message }: { message?: string }) {
   }
 
   return <p className="text-sm text-destructive">{message}</p>;
+}
+
+function Required() {
+  return <span className="text-destructive" aria-label="required">*</span>;
+}
+
+function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-4">
+      <div>
+        <h2 className="text-base font-semibold">{title}</h2>
+        {description ? (
+          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        ) : null}
+      </div>
+      <div className="grid gap-4">{children}</div>
+    </section>
+  );
 }

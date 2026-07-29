@@ -6,8 +6,10 @@ export default function RequestsLoading() {
       <CardHeader>
         <CardTitle>Loading requests</CardTitle>
       </CardHeader>
-      <CardContent>
-        <div className="h-28 rounded-lg bg-muted" />
+      <CardContent className="grid gap-3">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <div key={index} className="h-12 rounded-lg bg-muted" />
+        ))}
       </CardContent>
     </Card>
   );

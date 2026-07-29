@@ -1,13 +1,19 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AttachmentsSection } from "@/components/attachments/attachments-section";
+import { InitialsAvatar } from "@/components/brand/product-mark";
+import { CommentForm } from "@/components/comments/comment-form";
+import { PageHeader } from "@/components/layout/page-header";
+import { ApprovalTimeline } from "@/components/requests/approval-timeline";
 import { RequestDetailActions } from "@/components/requests/request-detail-actions";
+import { StatusBadge } from "@/components/status/status-badge";
 import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAuthenticatedProfile } from "@/lib/data/profiles";
 import { getRequestDetail } from "@/lib/data/requests";
+import { formatCurrency, formatDate, formatDateTime, formatStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-import { formatDate, formatStatus } from "@/lib/formatters";
 
 export default async function RequestDetailPage({
   params,
@@ -20,100 +26,149 @@ export default async function RequestDetailPage({
     getAuthenticatedProfile(),
   ]);
   const canEditDraft = request.status === "draft" && request.requestedBy === profile?.id;
+  const canDeleteAttachments = canEditDraft;
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <Link href="/requests" className="text-sm text-muted-foreground hover:underline">
-            Back to requests
-          </Link>
-          <h1 className="mt-2 text-2xl font-semibold tracking-normal">
-            {request.title ?? "Untitled draft"}
-          </h1>
-          <Badge variant="outline" className="mt-2">
-            {formatStatus(request.status)}
-          </Badge>
+      <PageHeader
+        title={request.title ?? "Untitled draft"}
+        description={`${request.referenceNumber ?? "No reference"} · ${formatCurrency(request.amount, request.currency)} · ${request.requesterName ?? "Unknown requester"}`}
+        action={canEditDraft ? <RequestDetailActions requestId={request.id} /> : null}
+      />
+
+      <Link href="/requests" className="w-fit text-sm text-muted-foreground hover:underline">
+        Back to requests
+      </Link>
+
+      <section className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-4">
+        <Detail label="Status" value={<StatusBadge status={request.status} />} />
+        <Detail label="Amount" value={formatCurrency(request.amount, request.currency)} />
+        <Detail label="Requester" value={request.requesterName ?? "Unknown"} />
+        <Detail label="Created" value={formatDate(request.createdAt)} />
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+        <div className="grid gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Overview</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-5">
+              <div className="grid gap-2 text-sm">
+                <span className="text-muted-foreground">Business justification</span>
+                <p className="leading-6">{request.businessJustification ?? "Not set"}</p>
+              </div>
+              <dl className="grid gap-4 text-sm md:grid-cols-2">
+                <Detail label="Category" value={request.category ?? "Not set"} />
+                <Detail label="Required by" value={formatDate(request.requiredBy)} />
+                <Detail label="Department" value={request.departmentName ?? "Not assigned"} />
+                <Detail label="Workflow rule" value={request.workflowRuleName ?? "Not assigned"} />
+                <Detail label="Supplier" value={request.supplierName ?? "Not set"} />
+                <Detail label="Cost centre" value={request.costCenter ?? "Not set"} />
+                <Detail label="Reference" value={request.referenceNumber ?? "Not set"} />
+                <Detail label="Updated" value={formatDate(request.updatedAt)} />
+              </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Approval timeline</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ApprovalTimeline steps={request.approvalSteps} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Activity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {request.auditLogs.length ? (
+                <ol className="grid gap-3">
+                  {request.auditLogs.map((log) => (
+                    <li key={log.id} className="rounded-lg border p-3 text-sm">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                          <span className="font-medium">{formatStatus(log.eventType)}</span>
+                          <p className="text-muted-foreground">
+                            by {log.actorName ?? "System"} on {formatDateTime(log.createdAt)}
+                          </p>
+                        </div>
+                        <span className="text-muted-foreground">
+                          {formatStatus(log.oldState ?? "Not set")} to{" "}
+                          {formatStatus(log.newState ?? "Not set")}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-muted-foreground">
+                        {summarizeMetadata(log.metadata)}
+                      </p>
+                      <details className="mt-2">
+                        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                          Event details
+                        </summary>
+                        <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3 text-xs">
+                          {JSON.stringify(log.metadata, null, 2)}
+                        </pre>
+                      </details>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-sm text-muted-foreground">No workflow activity recorded.</p>
+              )}
+            </CardContent>
+          </Card>
         </div>
-        {canEditDraft ? <RequestDetailActions requestId={request.id} /> : null}
+
+        <div className="grid content-start gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Attachments</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AttachmentsSection
+                requestId={request.id}
+                attachments={request.attachments}
+                canDelete={canDeleteAttachments}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Comments</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-5">
+              <CommentForm requestId={request.id} />
+              {request.comments.length ? (
+                <ol className="grid gap-3">
+                  {request.comments.map((comment) => (
+                    <li key={comment.id} className="flex gap-3 rounded-lg border p-3 text-sm">
+                      <InitialsAvatar name={comment.authorName} />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <p className="font-medium">{comment.authorName ?? "Unknown"}</p>
+                          <span className="text-xs text-muted-foreground">
+                            {formatStatus(comment.authorRole ?? "User")}
+                          </span>
+                        </div>
+                        <p className="mt-1 leading-6">{comment.body}</p>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {formatDateTime(comment.createdAt)}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-sm text-muted-foreground">No comments yet.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Request details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid gap-4 text-sm md:grid-cols-2">
-            <Detail label="Amount" value={formatAmount(request.amount, request.currency)} />
-            <Detail label="Category" value={request.category ?? "Not set"} />
-            <Detail label="Required by" value={formatDate(request.requiredBy)} />
-            <Detail label="Requester" value={request.requesterName ?? "Unknown"} />
-            <Detail label="Department" value={request.departmentName ?? "Not assigned"} />
-            <Detail label="Workflow rule" value={request.workflowRuleName ?? "Not assigned"} />
-            <Detail label="Supplier" value={request.supplierName ?? "Not set"} />
-            <Detail label="Cost center" value={request.costCenter ?? "Not set"} />
-            <Detail label="Reference" value={request.referenceNumber ?? "Not set"} />
-            <Detail label="Created" value={formatDate(request.createdAt)} />
-            <Detail label="Updated" value={formatDate(request.updatedAt)} />
-          </dl>
-          <div className="mt-5 grid gap-2 text-sm">
-            <span className="text-muted-foreground">Business justification</span>
-            <p>{request.businessJustification ?? "Not set"}</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Approval timeline</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {request.approvalSteps.length ? (
-            <ol className="grid gap-3">
-              {request.approvalSteps.map((step) => (
-                <li key={step.id} className="rounded-lg border p-3 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">
-                      {step.stepOrder}. {formatStatus(step.stage)}
-                    </span>
-                    <Badge variant="outline">{formatStatus(step.status)}</Badge>
-                  </div>
-                  <p className="mt-1 text-muted-foreground">
-                    Approver: {step.assignedApproverName ?? "Unassigned"}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No approval stages have been generated yet.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Audit history</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {request.auditLogs.length ? (
-            <ol className="grid gap-3">
-              {request.auditLogs.map((log) => (
-                <li key={log.id} className="text-sm">
-                  <span className="font-medium">{formatStatus(log.eventType)}</span>
-                  <span className="text-muted-foreground">
-                    {" "}
-                    by {log.actorName ?? "Unknown"} on {formatDate(log.createdAt)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="text-sm text-muted-foreground">No audit events yet.</p>
-          )}
-        </CardContent>
-      </Card>
 
       <Link href="/requests" className={cn(buttonVariants({ variant: "outline" }), "w-fit")}>
         Back to list
@@ -122,19 +177,24 @@ export default async function RequestDetailPage({
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function Detail({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{value}</dd>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-sm font-medium">{value}</dd>
     </div>
   );
 }
 
-function formatAmount(amount: number | null, currency: string) {
-  if (amount === null) {
-    return "Not set";
+function summarizeMetadata(metadata: Record<string, unknown>) {
+  const entries = Object.entries(metadata).filter(([, value]) => value !== null);
+
+  if (!entries.length) {
+    return "No additional details.";
   }
 
-  return `${currency} ${amount.toLocaleString()}`;
+  return entries
+    .slice(0, 3)
+    .map(([key, value]) => `${formatStatus(key)}: ${String(value)}`)
+    .join("; ");
 }

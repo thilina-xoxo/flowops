@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { RequestForm } from "@/components/requests/request-form";
 import { getAuthenticatedProfile } from "@/lib/data/profiles";
 import { getRequestDetail } from "@/lib/data/requests";
@@ -25,12 +26,10 @@ export default async function EditRequestPage({
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-normal">Edit draft</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Only draft requests can be edited before submission.
-        </p>
-      </div>
+      <PageHeader
+        title="Edit draft"
+        description="Update this draft before it enters the approval workflow."
+      />
       <RequestForm
         departmentName={request.departmentName}
         defaultValues={{

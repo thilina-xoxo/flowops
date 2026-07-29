@@ -31,7 +31,13 @@ export type RequestDetail = RequestListItem & {
     stepOrder: number;
     status: string;
     assignedApproverName: string | null;
+    activatedAt: string | null;
     actedAt: string | null;
+    approvalComment: {
+      body: string;
+      createdAt: string;
+      authorName: string | null;
+    } | null;
   }>;
   auditLogs: Array<{
     id: string;
@@ -40,6 +46,22 @@ export type RequestDetail = RequestListItem & {
     newState: string | null;
     createdAt: string;
     actorName: string | null;
+    metadata: Record<string, unknown>;
+  }>;
+  comments: Array<{
+    id: string;
+    body: string;
+    createdAt: string;
+    authorName: string | null;
+    authorRole: string | null;
+  }>;
+  attachments: Array<{
+    id: string;
+    originalFilename: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    createdAt: string;
+    uploaderName: string | null;
   }>;
 };
 
@@ -71,8 +93,14 @@ type ApprovalStepRow = {
   stage: string;
   step_order: number;
   status: string;
+  activated_at: string | null;
   acted_at: string | null;
   profiles: { full_name: string | null } | null;
+  comments: {
+    body: string;
+    created_at: string;
+    profiles: { full_name: string | null } | null;
+  } | null;
 };
 
 type AuditLogRow = {
@@ -80,6 +108,23 @@ type AuditLogRow = {
   event_type: string;
   old_state: string | null;
   new_state: string | null;
+  created_at: string;
+  profiles: { full_name: string | null } | null;
+  metadata: Record<string, unknown> | null;
+};
+
+type CommentRow = {
+  id: string;
+  body: string;
+  created_at: string;
+  profiles: { full_name: string | null; role: string | null } | null;
+};
+
+type AttachmentRow = {
+  id: string;
+  original_file_name: string;
+  mime_type: string;
+  file_size_bytes: number;
   created_at: string;
   profiles: { full_name: string | null } | null;
 };
@@ -138,19 +183,56 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
     notFound();
   }
 
-  const [{ data: approvalSteps }, { data: auditLogs }] = await Promise.all([
+  const [
+    { data: approvalSteps },
+    { data: auditLogs },
+    { data: comments },
+    { data: attachments },
+  ] = await Promise.all([
     supabase
       .from("approval_steps")
-      .select("id, stage, step_order, status, acted_at, profiles!approval_steps_assigned_approver_id_fkey(full_name)")
+      .select(
+        `
+          id,
+          stage,
+          step_order,
+          status,
+          activated_at,
+          acted_at,
+          profiles!approval_steps_assigned_approver_id_fkey(full_name),
+          comments!approval_steps_comment_id_fkey(
+            body,
+            created_at,
+            profiles!comments_author_id_fkey(full_name)
+          )
+        `
+      )
       .eq("request_id", id)
       .order("step_order", { ascending: true })
       .returns<ApprovalStepRow[]>(),
     supabase
       .from("audit_logs")
-      .select("id, event_type, old_state, new_state, created_at, profiles!audit_logs_actor_id_fkey(full_name)")
+      .select(
+        "id, event_type, old_state, new_state, metadata, created_at, profiles!audit_logs_actor_id_fkey(full_name)"
+      )
       .eq("request_id", id)
       .order("created_at", { ascending: false })
       .returns<AuditLogRow[]>(),
+    supabase
+      .from("comments")
+      .select("id, body, created_at, profiles!comments_author_id_fkey(full_name, role)")
+      .eq("request_id", id)
+      .is("approval_step_id", null)
+      .order("created_at", { ascending: false })
+      .returns<CommentRow[]>(),
+    supabase
+      .from("attachments")
+      .select(
+        "id, original_file_name, mime_type, file_size_bytes, created_at, profiles!attachments_uploaded_by_fkey(full_name)"
+      )
+      .eq("request_id", id)
+      .order("created_at", { ascending: false })
+      .returns<AttachmentRow[]>(),
   ]);
 
   return {
@@ -171,7 +253,15 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         stepOrder: step.step_order,
         status: step.status,
         assignedApproverName: step.profiles?.full_name ?? null,
+        activatedAt: step.activated_at,
         actedAt: step.acted_at,
+        approvalComment: step.comments
+          ? {
+              body: step.comments.body,
+              createdAt: step.comments.created_at,
+              authorName: step.comments.profiles?.full_name ?? null,
+            }
+          : null,
       })) ?? [],
     auditLogs:
       auditLogs?.map((log) => ({
@@ -181,6 +271,24 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         newState: log.new_state,
         createdAt: log.created_at,
         actorName: log.profiles?.full_name ?? null,
+        metadata: log.metadata ?? {},
+      })) ?? [],
+    comments:
+      comments?.map((comment) => ({
+        id: comment.id,
+        body: comment.body,
+        createdAt: comment.created_at,
+        authorName: comment.profiles?.full_name ?? null,
+        authorRole: comment.profiles?.role ?? null,
+      })) ?? [],
+    attachments:
+      attachments?.map((attachment) => ({
+        id: attachment.id,
+        originalFilename: attachment.original_file_name,
+        mimeType: attachment.mime_type,
+        fileSizeBytes: attachment.file_size_bytes,
+        createdAt: attachment.created_at,
+        uploaderName: attachment.profiles?.full_name ?? null,
       })) ?? [],
   };
 }
