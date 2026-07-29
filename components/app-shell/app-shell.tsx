@@ -58,39 +58,67 @@ export function AppShell({
     <div className="min-h-screen bg-muted/30 text-foreground">
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:flex lg:flex-col",
+          "fixed inset-y-0 left-0 z-40 hidden bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:flex lg:flex-col",
           isCollapsed ? "w-20" : "w-64"
         )}
       >
-        <div className="border-b border-sidebar-border px-4 py-4">
-          <Link href="/dashboard" aria-label="FlowOps dashboard">
-            <ProductMark compact={isCollapsed} />
-          </Link>
-        </div>
-        <nav aria-label="Primary navigation" className="flex-1 space-y-1 px-3 py-4">
-          {navItems.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} isCollapsed={isCollapsed} />
-          ))}
-        </nav>
-        <div className="border-t border-sidebar-border p-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="mb-3 w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={() => setIsCollapsed((current) => !current)}
+        <div className="box-border flex h-[var(--app-header-height)] items-center justify-between gap-2 border-b border-sidebar-border px-4">
+          <Link
+            href="/dashboard"
+            aria-label="FlowOps dashboard"
+            title={isCollapsed ? "FlowOps" : undefined}
+            className={cn("flex min-w-0 items-center", isCollapsed && "justify-center")}
           >
-            <Menu />
-            {!isCollapsed ? "Collapse" : null}
-          </Button>
-          <UserPanel profile={profile} isCollapsed={isCollapsed} />
+            <ProductMark
+              compact={isCollapsed}
+              subtitleClassName="text-sidebar-foreground/65"
+            />
+          </Link>
+          {!isCollapsed ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              aria-label="Collapse sidebar"
+              onClick={() => setIsCollapsed(true)}
+            >
+              <Menu />
+            </Button>
+          ) : null}
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col border-r border-sidebar-border">
+          <nav aria-label="Primary navigation" className="flex-1 space-y-1 px-3 py-4">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.href}
+                item={item}
+                pathname={pathname}
+                isCollapsed={isCollapsed}
+              />
+            ))}
+          </nav>
+          <div className="border-t border-sidebar-border p-3">
+            {isCollapsed ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="mb-3 w-full text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                aria-label="Expand sidebar"
+                onClick={() => setIsCollapsed(false)}
+              >
+                <Menu />
+              </Button>
+            ) : null}
+            <UserPanel profile={profile} isCollapsed={isCollapsed} />
+          </div>
         </div>
       </aside>
 
       <div className={cn("transition-[padding] duration-200", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
         <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
-          <div className="flex min-h-14 items-center justify-between gap-3 px-4 lg:px-6">
+          <div className="box-border flex h-[var(--app-header-height)] items-center justify-between gap-3 px-4 lg:px-6">
             <div className="flex items-center gap-3">
               <Button
                 type="button"
@@ -105,7 +133,7 @@ export function AppShell({
               <div className="lg:hidden">
                 <ProductMark compact />
               </div>
-              <div className="hidden text-sm text-muted-foreground sm:block">
+              <div className="hidden truncate text-sm font-medium text-muted-foreground sm:block">
                 {getPageContext(pathname)}
               </div>
             </div>
@@ -127,7 +155,7 @@ export function AppShell({
               onClick={() => setIsMenuOpen(false)}
             />
             <div className="relative flex h-full w-80 max-w-[86vw] flex-col border-r bg-background">
-              <div className="flex items-center justify-between border-b px-4 py-4">
+              <div className="box-border flex h-[var(--app-header-height)] items-center justify-between border-b px-4">
                 <ProductMark />
                 <Button
                   type="button"
@@ -205,13 +233,15 @@ function UserPanel({
 }) {
   return (
     <div className={cn("flex min-w-0 items-center gap-3", isCollapsed && "justify-center")}>
-        <InitialsAvatar name={profile?.fullName} />
-        {!isCollapsed ? <div className="min-w-0">
+      <InitialsAvatar name={profile?.fullName} />
+      {!isCollapsed ? (
+        <div className="min-w-0">
           <p className="truncate text-sm font-medium">{profile?.fullName ?? "FlowOps user"}</p>
           <p className="truncate text-xs text-muted-foreground">
             {formatStatus(profile?.role ?? "User")}
           </p>
-        </div> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
