@@ -49,27 +49,46 @@ export function AppShell({
 }: Readonly<{ children: React.ReactNode; profile: AuthenticatedProfile | null }>) {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const navItems = baseNavItems.filter(
     (item) => item.roles.includes("all") || item.roles.includes(profile?.role ?? "")
   );
 
   return (
     <div className="min-h-screen bg-muted/30 text-foreground">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r bg-background lg:flex lg:flex-col">
-        <div className="border-b px-4 py-4">
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:flex lg:flex-col",
+          isCollapsed ? "w-20" : "w-64"
+        )}
+      >
+        <div className="border-b border-sidebar-border px-4 py-4">
           <Link href="/dashboard" aria-label="FlowOps dashboard">
-            <ProductMark />
+            <ProductMark compact={isCollapsed} />
           </Link>
         </div>
         <nav aria-label="Primary navigation" className="flex-1 space-y-1 px-3 py-4">
           {navItems.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} />
+            <NavLink key={item.href} item={item} pathname={pathname} isCollapsed={isCollapsed} />
           ))}
         </nav>
-        <UserPanel profile={profile} />
+        <div className="border-t border-sidebar-border p-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="mb-3 w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={() => setIsCollapsed((current) => !current)}
+          >
+            <Menu />
+            {!isCollapsed ? "Collapse" : null}
+          </Button>
+          <UserPanel profile={profile} isCollapsed={isCollapsed} />
+        </div>
       </aside>
 
-      <div className="lg:pl-64">
+      <div className={cn("transition-[padding] duration-200", isCollapsed ? "lg:pl-20" : "lg:pl-64")}>
         <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
           <div className="flex min-h-14 items-center justify-between gap-3 px-4 lg:px-6">
             <div className="flex items-center gap-3">
@@ -87,7 +106,7 @@ export function AppShell({
                 <ProductMark compact />
               </div>
               <div className="hidden text-sm text-muted-foreground sm:block">
-                Manage requests, approvals, documents, and audit history.
+                {getPageContext(pathname)}
               </div>
             </div>
             <form action="/logout" method="post">
@@ -126,16 +145,17 @@ export function AppShell({
                     key={item.href}
                     item={item}
                     pathname={pathname}
+                    isCollapsed={false}
                     onNavigate={() => setIsMenuOpen(false)}
                   />
                 ))}
               </nav>
-              <UserPanel profile={profile} />
+              <UserPanel profile={profile} isCollapsed={false} />
             </div>
           </div>
         ) : null}
 
-        <main className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 lg:px-6">
+        <main className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-5 sm:px-5 lg:px-6 lg:py-6">
           {children}
         </main>
       </div>
@@ -146,10 +166,12 @@ export function AppShell({
 function NavLink({
   item,
   pathname,
+  isCollapsed,
   onNavigate,
 }: {
   item: (typeof baseNavItems)[number];
   pathname: string;
+  isCollapsed: boolean;
   onNavigate?: () => void;
 }) {
   const Icon = item.icon;
@@ -163,28 +185,41 @@ function NavLink({
       aria-current={isActive ? "page" : undefined}
       className={cn(
         buttonVariants({ variant: "ghost" }),
-        "h-10 w-full justify-start gap-3 px-3",
-        isActive && "bg-secondary text-secondary-foreground"
+        "h-10 w-full justify-start gap-3 px-3 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+        isCollapsed && "justify-center px-0",
+        isActive && "bg-sidebar-accent text-sidebar-accent-foreground"
       )}
     >
       <Icon aria-hidden="true" />
-      <span>{item.label}</span>
+      {!isCollapsed ? <span>{item.label}</span> : <span className="sr-only">{item.label}</span>}
     </Link>
   );
 }
 
-function UserPanel({ profile }: { profile: AuthenticatedProfile | null }) {
+function UserPanel({
+  profile,
+  isCollapsed,
+}: {
+  profile: AuthenticatedProfile | null;
+  isCollapsed: boolean;
+}) {
   return (
-    <div className="border-t p-4">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className={cn("flex min-w-0 items-center gap-3", isCollapsed && "justify-center")}>
         <InitialsAvatar name={profile?.fullName} />
-        <div className="min-w-0">
+        {!isCollapsed ? <div className="min-w-0">
           <p className="truncate text-sm font-medium">{profile?.fullName ?? "FlowOps user"}</p>
           <p className="truncate text-xs text-muted-foreground">
             {formatStatus(profile?.role ?? "User")}
           </p>
-        </div>
-      </div>
+        </div> : null}
     </div>
   );
+}
+
+function getPageContext(pathname: string) {
+  if (pathname.startsWith("/requests")) return "Requests and supporting documents";
+  if (pathname.startsWith("/approvals")) return "Approval queue";
+  if (pathname.startsWith("/admin/workflow-rules")) return "Workflow rule management";
+  if (pathname.startsWith("/admin")) return "Administration";
+  return "Business Workflow Management";
 }

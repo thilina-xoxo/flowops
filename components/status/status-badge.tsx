@@ -12,17 +12,28 @@ import { cn } from "@/lib/utils";
 import { formatStatus } from "@/lib/formatters";
 
 const statusStyles: Record<string, string> = {
-  draft: "border-slate-200 bg-slate-50 text-slate-700",
-  submitted: "border-blue-200 bg-blue-50 text-blue-700",
-  pending_manager: "border-amber-200 bg-amber-50 text-amber-800",
-  pending_finance: "border-amber-200 bg-amber-50 text-amber-800",
-  pending_director: "border-amber-200 bg-amber-50 text-amber-800",
-  pending: "border-slate-200 bg-slate-50 text-slate-700",
-  active: "border-blue-200 bg-blue-50 text-blue-700",
-  approved: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  rejected: "border-red-200 bg-red-50 text-red-700",
-  cancelled: "border-slate-200 bg-slate-50 text-slate-600",
-  inactive: "border-slate-200 bg-slate-50 text-slate-600",
+  draft:
+    "border-[color:var(--status-draft-border)] bg-[var(--status-draft-bg)] text-[color:var(--status-draft-text)]",
+  submitted:
+    "border-[color:var(--status-info-border)] bg-[var(--status-info-bg)] text-[color:var(--status-info-text)]",
+  pending_manager:
+    "border-[color:var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[color:var(--status-warning-text)]",
+  pending_finance:
+    "border-[color:var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[color:var(--status-warning-text)]",
+  pending_director:
+    "border-[color:var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[color:var(--status-warning-text)]",
+  pending:
+    "border-[color:var(--status-draft-border)] bg-[var(--status-draft-bg)] text-[color:var(--status-draft-text)]",
+  active:
+    "border-[color:var(--status-info-border)] bg-[var(--status-info-bg)] text-[color:var(--status-info-text)]",
+  approved:
+    "border-[color:var(--status-success-border)] bg-[var(--status-success-bg)] text-[color:var(--status-success-text)]",
+  rejected:
+    "border-[color:var(--status-error-border)] bg-[var(--status-error-bg)] text-[color:var(--status-error-text)]",
+  cancelled:
+    "border-[color:var(--status-draft-border)] bg-[var(--status-draft-bg)] text-[color:var(--status-draft-text)]",
+  inactive:
+    "border-[color:var(--status-draft-border)] bg-[var(--status-draft-bg)] text-[color:var(--status-draft-text)]",
 };
 
 export function StatusBadge({ status }: { status: string }) {

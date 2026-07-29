@@ -42,8 +42,67 @@ export default async function ApprovalsPage() {
               {error}
             </p>
           ) : (
+            <>
+            <div className="grid gap-3 md:hidden">
+              {data.length ? (
+                data.map((approval) => {
+                  const canAct =
+                    approval.stepStatus === "active" &&
+                    approval.requestStatus === `pending_${approval.stage}`;
+
+                  return (
+                    <article key={approval.stepId} className="rounded-lg border bg-card p-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <Link
+                            href={`/requests/${approval.requestId}`}
+                            className="font-medium hover:underline"
+                          >
+                            {approval.requestTitle ?? "Untitled request"}
+                          </Link>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {approval.requesterName ?? "Unknown"} ·{" "}
+                            {approval.departmentName ?? "No department"}
+                          </p>
+                        </div>
+                        <StatusBadge status={approval.stage} />
+                      </div>
+                      <div className="mt-3 grid gap-1 text-sm text-muted-foreground">
+                        <span>{formatCurrency(approval.amount, approval.currency)}</span>
+                        <span>Submitted {formatDate(approval.submittedAt)}</span>
+                      </div>
+                      <div className="mt-3">
+                        {canAct ? (
+                          <ManagerApprovalActions
+                            stepId={approval.stepId}
+                            stage={
+                              approval.stage === "director"
+                                ? "director"
+                                : approval.stage === "finance"
+                                  ? "finance"
+                                  : "manager"
+                            }
+                          />
+                        ) : (
+                          <Link
+                            href={`/requests/${approval.requestId}`}
+                            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                          >
+                            Open request
+                          </Link>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })
+              ) : (
+                <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
+                  No approvals require your attention.
+                </div>
+              )}
+            </div>
             <div className="overflow-x-auto rounded-lg border">
-            <Table>
+            <Table className="hidden md:table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Request</TableHead>
@@ -120,6 +179,7 @@ export default async function ApprovalsPage() {
               </TableBody>
             </Table>
             </div>
+            </>
           )}
         </CardContent>
       </Card>

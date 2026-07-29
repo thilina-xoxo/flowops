@@ -190,6 +190,46 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
         </div>
       </div>
 
+      <div className="grid gap-3 md:hidden">
+        {table.getRowModel().rows.length ? (
+          table.getRowModel().rows.map((row) => (
+            <article key={row.original.id} className="rounded-lg border bg-card p-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{row.original.name}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {formatCurrency(row.original.minAmount)} to{" "}
+                    {row.original.maxAmount === null
+                      ? "No limit"
+                      : formatCurrency(row.original.maxAmount)}
+                  </p>
+                </div>
+                <StatusBadge status={row.original.isActive ? "active" : "inactive"} />
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {row.original.requiredStages.map(formatStatus).join(" -> ")}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm text-muted-foreground">
+                  Priority {row.original.priority} · Updated {formatDate(row.original.updatedAt)}
+                </span>
+                <Link
+                  href={`/admin/workflow-rules/${row.original.id}/edit`}
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                >
+                  Edit
+                </Link>
+              </div>
+            </article>
+          ))
+        ) : (
+          <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
+            No workflow rules match the current filters.
+          </div>
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-lg border md:block">
       <Table>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
@@ -237,6 +277,7 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
           )}
         </TableBody>
       </Table>
+      </div>
 
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>

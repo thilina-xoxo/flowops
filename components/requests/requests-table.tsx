@@ -179,7 +179,46 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="grid gap-3 md:hidden">
+        {table.getRowModel().rows.length ? (
+          table.getRowModel().rows.map((row) => (
+            <article key={row.original.id} className="rounded-lg border bg-card p-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <Link
+                    className="font-medium hover:underline"
+                    href={`/requests/${row.original.id}`}
+                  >
+                    {row.original.title ?? "Untitled draft"}
+                  </Link>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {row.original.category ?? "Uncategorized"} ·{" "}
+                    {formatCurrency(row.original.amount, row.original.currency)}
+                  </p>
+                </div>
+                <StatusBadge status={row.original.status} />
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+                <span className="text-muted-foreground">
+                  Updated {formatDate(row.original.updatedAt)}
+                </span>
+                <Link
+                  href={`/requests/${row.original.id}`}
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                >
+                  Open
+                </Link>
+              </div>
+            </article>
+          ))
+        ) : (
+          <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
+            No requests match the current filters.
+          </div>
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-lg border md:block">
       <Table>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
