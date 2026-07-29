@@ -37,9 +37,9 @@ The application must demonstrate custom invoice approval rules, role-based acces
 
 ### ROLE-001 Purchasing Officer
 
-A Purchasing Officer can sign in, create an invoice submission, save an invoice draft, edit or delete their own draft, submit their own invoice, view invoices they submitted, add discussion notes, upload invoice documents, respond to information requests, and see status and approval history.
+A Purchasing Officer can sign in, create an invoice submission, save an invoice draft, edit or delete their own draft, submit their own invoice, view invoices they submitted, read reviewer comments, upload invoice documents during permitted invoice or information-response flows, respond to information requests, and see compact approval progress.
 
-A Purchasing Officer cannot approve invoices, reject invoices, view unrelated invoice submissions, edit a submitted invoice except through an authorised information-response flow, choose approvers directly, change approval status directly, or modify an audit log.
+A Purchasing Officer cannot approve invoices, reject invoices, view unrelated invoice submissions, add general comments to submitted invoice records, edit a submitted invoice except through an authorised information-response flow, choose approvers directly, change approval status directly, or modify an audit log.
 
 ### ROLE-002 Manager Approver
 
@@ -179,6 +179,7 @@ Each authenticated user must have a profile containing user ID, full name, role,
 - Comments must show author and timestamp.
 - Comments cannot be silently edited after submission in version 1.
 - Approval comments must be linked to the relevant approval action.
+- On the Purchasing Officer invoice view, reviewer comments are read-only and Purchasing Officer replies must occur through an explicit information-request response, not through a general comment composer.
 
 ### FILE-001 Attachments
 
@@ -187,6 +188,7 @@ Each authenticated user must have a profile containing user ID, full name, role,
 - Maximum demo file size: 5 MB.
 - File access must follow invoice access permissions.
 - Use generated storage paths rather than trusting raw user filenames.
+- Submitted invoice views must not show permanent document-upload controls to Purchasing Officers. Additional documents may be uploaded only when an open information request permits supporting documents.
 
 ## 7A. Reviewer-requested information and Purchasing Officer response
 
@@ -213,6 +215,9 @@ include a message, permitted field corrections, and permitted attachments. After
 the response is submitted, the invoice returns to the approval stage that
 requested the change and the same approver must review it before approving or
 rejecting.
+
+Requested-document uploads must appear inside the information-response panel rather
+than as a permanent upload area on submitted invoice records.
 
 ### CHG-004 Material change restart
 
@@ -317,6 +322,7 @@ The implementation may add supporting tables when justified.
 - Accessible labels and controls.
 - Visible loading, error, empty, and success states.
 - Consistent UI components.
+- Standard Purchasing Officer invoice views should show compact stage-based approval progress and should not expose technical invoice history or raw audit activity.
 
 ### NFR-004 Reliability
 
@@ -403,6 +409,14 @@ Given a Director Approver is authenticated, when they attempt to create an invoi
 ### AC-016 Administrator creation restriction
 
 Given an Administrator is authenticated, when they attempt to create an invoice, then access is denied unless a future requirement explicitly allows administrator invoice creation.
+
+### AC-017 Purchasing Officer invoice record
+
+Given a Purchasing Officer opens an invoice they submitted, then the page shows invoice details, compact approval progress, read-only reviewer comments, and supporting documents without exposing technical audit history or permanent submitted-invoice upload controls.
+
+### AC-018 Requested document response
+
+Given an authorised reviewer requests a supporting document, when the Purchasing Officer opens the invoice, then document upload is available inside the Additional Information Required panel and not as a general document action.
 
 ## 14. Recommended implementation order
 

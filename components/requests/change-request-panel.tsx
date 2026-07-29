@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 
+import { AttachmentsSection } from "@/components/attachments/attachments-section";
 import { StatusBadge } from "@/components/status/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -136,14 +137,18 @@ export function ChangeRequestPanel({
           ) : null}
 
           {canAttach ? (
-            <div className="grid gap-2 rounded-lg border p-3">
+            <div className="grid gap-4 rounded-lg border p-3">
               <p className="text-sm font-medium">Response attachments</p>
-              <p className="text-sm text-muted-foreground">
-                Upload files in the Invoice Documents section, then select any files that should be
-                linked to this response.
-              </p>
+              <AttachmentsSection
+                requestId={request.id}
+                attachments={request.attachments}
+                canDelete={false}
+              />
               {request.attachments.length ? (
                 <div className="grid gap-2">
+                  <p className="text-sm text-muted-foreground">
+                    Select any uploaded documents that should be linked to this response.
+                  </p>
                   {request.attachments.map((attachment) => (
                     <label key={attachment.id} className="flex items-center gap-2 text-sm">
                       <input

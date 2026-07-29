@@ -25,10 +25,12 @@ export function AttachmentsSection({
   requestId,
   attachments,
   canDelete,
+  canUpload = true,
 }: {
   requestId: string;
   attachments: AttachmentListItem[];
   canDelete: boolean;
+  canUpload?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [isPending, startTransition] = useTransition();
@@ -78,39 +80,41 @@ export function AttachmentsSection({
 
   return (
     <div className="grid gap-5">
-      <form ref={formRef} className="grid gap-3">
-        <div className="grid gap-2">
-          <Label htmlFor="request-attachment">Upload invoice document</Label>
-          <label
-            htmlFor="request-attachment"
-            className="grid cursor-pointer place-items-center rounded-lg border border-dashed bg-muted/30 px-4 py-6 text-center hover:bg-muted/50"
-          >
-            <Upload className="mb-2 size-5 text-muted-foreground" aria-hidden="true" />
-            <span className="text-sm font-medium">Choose a file or drop it here</span>
-            <span className="mt-1 text-xs text-muted-foreground">
-              Documents stay private to permitted invoice participants.
-            </span>
-          </label>
-          <input
-            id="request-attachment"
-            name="attachment"
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,application/pdf,image/png,image/jpeg,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            className="sr-only"
-          />
-          <p className="text-sm text-muted-foreground">
-            PDF, PNG, JPG, JPEG, DOC, or DOCX. Maximum size 5 MB.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" onClick={uploadAttachment} disabled={isPending}>
-            <Upload />
-            {isPending ? "Uploading..." : "Upload"}
-          </Button>
-        </div>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        {message ? <p className="text-sm text-emerald-600">{message}</p> : null}
-      </form>
+      {canUpload ? (
+        <form ref={formRef} className="grid gap-3">
+          <div className="grid gap-2">
+            <Label htmlFor="request-attachment">Upload invoice document</Label>
+            <label
+              htmlFor="request-attachment"
+              className="grid cursor-pointer place-items-center rounded-lg border border-dashed bg-muted/30 px-4 py-6 text-center hover:bg-muted/50"
+            >
+              <Upload className="mb-2 size-5 text-muted-foreground" aria-hidden="true" />
+              <span className="text-sm font-medium">Choose a file or drop it here</span>
+              <span className="mt-1 text-xs text-muted-foreground">
+                Documents stay private to permitted invoice participants.
+              </span>
+            </label>
+            <input
+              id="request-attachment"
+              name="attachment"
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,application/pdf,image/png,image/jpeg,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="sr-only"
+            />
+            <p className="text-sm text-muted-foreground">
+              PDF, PNG, JPG, JPEG, DOC, or DOCX. Maximum size 5 MB.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" onClick={uploadAttachment} disabled={isPending}>
+              <Upload />
+              {isPending ? "Uploading..." : "Upload"}
+            </Button>
+          </div>
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {message ? <p className="text-sm text-emerald-600">{message}</p> : null}
+        </form>
+      ) : null}
 
       {attachments.length ? (
         <ol className="grid gap-3">

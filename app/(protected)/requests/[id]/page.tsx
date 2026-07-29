@@ -6,6 +6,7 @@ import { ManagerApprovalActions } from "@/components/approvals/manager-approval-
 import { InitialsAvatar } from "@/components/brand/product-mark";
 import { CommentForm } from "@/components/comments/comment-form";
 import { PageHeader } from "@/components/layout/page-header";
+import { ApprovalProgressBar } from "@/components/requests/approval-progress-bar";
 import { ApprovalTimeline } from "@/components/requests/approval-timeline";
 import { ChangeRequestPanel } from "@/components/requests/change-request-panel";
 import { RequestDetailActions } from "@/components/requests/request-detail-actions";
@@ -30,6 +31,7 @@ export default async function RequestDetailPage({
   const canEditDraft = request.status === "draft" && request.requestedBy === profile?.id;
   const canDeleteAttachments = canEditDraft;
   const isOwner = request.requestedBy === profile?.id;
+  const isPurchasingOfficerOwner = isOwner && profile?.role === "employee";
   const activeApprovalStep = request.approvalSteps.find(
     (step) =>
       step.status === "active" &&
@@ -157,6 +159,141 @@ export default async function RequestDetailPage({
             />
           </aside>
         </div>
+      </div>
+    );
+  }
+
+  if (isPurchasingOfficerOwner) {
+    const reviewerComments = request.comments.filter((comment) =>
+      ["manager", "finance", "director", "administrator"].includes(comment.authorRole ?? "")
+    );
+
+    return (
+      <div className="grid gap-5">
+        <PageHeader
+          title={request.title ?? "Untitled invoice draft"}
+          description="View invoice details, approval status, and reviewer feedback."
+          action={
+            <div className="flex flex-wrap items-center gap-3">
+              <StatusBadge status={request.status} />
+              {canEditDraft ? <RequestDetailActions requestId={request.id} /> : null}
+            </div>
+          }
+        />
+
+        <Link href="/requests" className="w-fit text-sm text-muted-foreground hover:underline">
+          Back to My Invoices
+        </Link>
+
+        <section className="grid min-w-0 gap-5 rounded-lg border bg-card p-5">
+          <div>
+            <h2 className="text-base font-semibold">Invoice overview</h2>
+          </div>
+
+          <div className="grid min-w-0 gap-5">
+            <div className="grid min-w-0 gap-3 border-b pb-5">
+              <p className="text-sm font-medium">Invoice details</p>
+              <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <Detail label="Supplier" value={notProvided(request.supplierName)} />
+                <Detail label="Invoice number" value={notProvided(request.referenceNumber)} />
+                <Detail label="Invoice date" value="Not provided" />
+                <Detail label="Category" value={notProvided(request.category)} />
+              </dl>
+            </div>
+
+            <div className="grid min-w-0 gap-3 border-b pb-5">
+              <p className="text-sm font-medium">Financial details</p>
+              <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <Detail
+                  label="Invoice amount"
+                  value={formatCurrency(request.amount, request.currency)}
+                />
+                <Detail label="Tax amount" value="Not provided" />
+                <Detail label="Due date" value={formatDate(request.requiredBy)} />
+                <Detail label="Purchase order" value="Not provided" />
+                <Detail label="Cost centre" value={notProvided(request.costCenter)} />
+              </dl>
+            </div>
+
+            <div className="grid min-w-0 gap-3 border-b pb-5">
+              <p className="text-sm font-medium">Submission details</p>
+              <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <Detail label="Submitted by" value={request.requesterName ?? "Unknown"} />
+                <Detail label="Department" value={request.departmentName ?? "Not assigned"} />
+                <Detail label="Submitted date" value={formatDate(request.createdAt)} />
+              </dl>
+            </div>
+
+            <div className="grid min-w-0 gap-2 text-sm">
+              <span className="text-muted-foreground">Business justification</span>
+              <p className="min-w-0 leading-6 [overflow-wrap:anywhere]">
+                {notProvided(request.businessJustification)}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <ApprovalProgressBar requestStatus={request.status} steps={request.approvalSteps} />
+
+        {request.activeChangeRequest ? (
+          <ChangeRequestPanel
+            changeRequest={request.activeChangeRequest}
+            request={request}
+            isOwner={isOwner}
+          />
+        ) : null}
+
+        <section className="grid min-w-0 gap-4 rounded-lg border bg-card p-5">
+          <div>
+            <h2 className="text-base font-semibold">Comments</h2>
+          </div>
+
+          {reviewerComments.length ? (
+            <ol className="grid min-w-0 gap-0">
+              {reviewerComments.map((comment) => (
+                <li
+                  key={comment.id}
+                  className="flex min-w-0 gap-3 border-t py-4 first:border-t-0 first:pt-0 last:pb-0"
+                >
+                  <InitialsAvatar name={comment.authorName} />
+                  <div className="min-w-0 text-sm">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p className="font-medium">{comment.authorName ?? "Unknown"}</p>
+                      <span className="text-xs text-muted-foreground">
+                        {formatStatus(comment.authorRole ?? "User")}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatDateTime(comment.createdAt)}
+                      </span>
+                    </div>
+                    <p className="mt-1 leading-6 [overflow-wrap:anywhere]">{comment.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className="rounded-lg border border-dashed p-4 text-sm">
+              <p className="font-medium">No reviewer comments</p>
+              <p className="mt-1 text-muted-foreground">
+                Reviewer comments will appear here when additional context is provided.
+              </p>
+            </div>
+          )}
+        </section>
+
+        {request.attachments.length ? (
+          <section className="grid min-w-0 gap-4 rounded-lg border bg-card p-5">
+            <div>
+              <h2 className="text-base font-semibold">Supporting documents</h2>
+            </div>
+            <AttachmentsSection
+              requestId={request.id}
+              attachments={request.attachments}
+              canDelete={false}
+              canUpload={false}
+            />
+          </section>
+        ) : null}
       </div>
     );
   }
