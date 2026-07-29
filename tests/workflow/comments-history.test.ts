@@ -33,6 +33,11 @@ const requestDetailPage = readFileSync(
   "utf8"
 );
 
+const approvalTimeline = readFileSync(
+  join(process.cwd(), "components", "requests", "approval-timeline.tsx"),
+  "utf8"
+);
+
 const commentAction = readFileSync(
   join(process.cwd(), "lib", "comments", "actions.ts"),
   "utf8"
@@ -89,13 +94,13 @@ describe("comments and approval history", () => {
   it("shows approval timeline steps in workflow order", () => {
     expect(requestData).toContain(".order(\"step_order\", { ascending: true })");
     expect(requestDetailPage).toContain("Approval timeline");
-    expect(requestDetailPage).toContain("formatDateTime(step.activatedAt)");
+    expect(approvalTimeline).toContain("formatDateTime(step.activatedAt)");
   });
 
   it("shows audit history in descending time order with expandable metadata", () => {
     expect(requestData).toContain(".order(\"created_at\", { ascending: false })");
     expect(requestData).toContain("metadata");
-    expect(requestDetailPage).toContain("Raw metadata");
+    expect(requestDetailPage).toContain("Event details");
     expect(requestDetailPage).toContain("summarizeMetadata(log.metadata)");
   });
 

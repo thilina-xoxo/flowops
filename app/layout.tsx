@@ -13,8 +13,19 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FlowOps",
-  description: "Secure request and approval workflows for internal teams.",
+  title: {
+    default: "FlowOps",
+    template: "%s | FlowOps",
+  },
+  description:
+    "Manage requests, approvals, documents, and audit history in one secure workspace.",
+  openGraph: {
+    title: "FlowOps",
+    description:
+      "Business Workflow Management for secure request and approval operations.",
+    siteName: "FlowOps",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -27,7 +38,7 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   approveDirectorStep,
   approveFinanceStep,
@@ -26,6 +28,7 @@ export function ManagerApprovalActions({
   const [comment, setComment] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [decision, setDecision] = useState<"approve" | "reject" | null>(null);
 
   function approve() {
     setError(null);
@@ -60,25 +63,74 @@ export function ManagerApprovalActions({
   }
 
   return (
-    <div className="grid gap-2">
-      <Input
-        value={comment}
-        onChange={(event) => setComment(event.target.value)}
-        placeholder="Optional approval comment"
-      />
-      <Input
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-        placeholder="Required rejection reason"
-      />
+    <div className="grid gap-3 rounded-lg border bg-muted/30 p-3">
+      <div className="grid gap-2">
+        <Label htmlFor={`${stepId}-approval-comment`}>Approval comment</Label>
+        <Textarea
+          id={`${stepId}-approval-comment`}
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
+          placeholder="Optional context for the approval"
+          rows={2}
+          maxLength={1000}
+        />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor={`${stepId}-rejection-reason`}>Rejection reason</Label>
+        <Textarea
+          id={`${stepId}-rejection-reason`}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          placeholder="Required when rejecting"
+          rows={2}
+          maxLength={1000}
+        />
+      </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" disabled={isPending} onClick={approve}>
-          {isPending ? "Working..." : "Approve"}
+        <Button type="button" disabled={isPending} onClick={() => setDecision("approve")}>
+          <CheckCircle2 />
+          Approve
         </Button>
-        <Button type="button" variant="destructive" disabled={isPending} onClick={reject}>
-          {isPending ? "Working..." : "Reject"}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={() => setDecision("reject")}
+        >
+          <XCircle />
+          Reject
         </Button>
       </div>
+      {decision ? (
+        <div className="rounded-lg border bg-background p-3 text-sm">
+          <p className="font-medium">
+            {decision === "approve" ? "Approve this request?" : "Reject this request?"}
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            {decision === "approve"
+              ? "This will advance the workflow to the next stage or complete the request."
+              : "This will stop the workflow and mark the request as rejected."}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              disabled={isPending}
+              variant={decision === "reject" ? "destructive" : "default"}
+              onClick={decision === "approve" ? approve : reject}
+            >
+              {isPending ? "Processing..." : "Confirm"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending}
+              onClick={() => setDecision(null)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>
   );

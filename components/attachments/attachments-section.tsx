@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Download, Trash2, Upload } from "lucide-react";
+import { Download, FileText, Trash2, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -34,6 +34,7 @@ export function AttachmentsSection({
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = useState<string | null>(null);
 
   function uploadAttachment() {
     const currentForm = formRef.current;
@@ -70,6 +71,7 @@ export function AttachmentsSection({
         return;
       }
 
+      setDeleteCandidate(null);
       setMessage(result.message ?? "Attachment deleted.");
     });
   }
@@ -79,12 +81,22 @@ export function AttachmentsSection({
       <form ref={formRef} className="grid gap-3">
         <div className="grid gap-2">
           <Label htmlFor="request-attachment">Upload attachment</Label>
+          <label
+            htmlFor="request-attachment"
+            className="grid cursor-pointer place-items-center rounded-lg border border-dashed bg-muted/30 px-4 py-6 text-center hover:bg-muted/50"
+          >
+            <Upload className="mb-2 size-5 text-muted-foreground" aria-hidden="true" />
+            <span className="text-sm font-medium">Choose a file or drop it here</span>
+            <span className="mt-1 text-xs text-muted-foreground">
+              Documents stay private to permitted request participants.
+            </span>
+          </label>
           <input
             id="request-attachment"
             name="attachment"
             type="file"
             accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,application/pdf,image/png,image/jpeg,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            className="block w-full rounded-lg border border-input bg-background px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium"
+            className="sr-only"
           />
           <p className="text-sm text-muted-foreground">
             PDF, PNG, JPG, JPEG, DOC, or DOCX. Maximum size 5 MB.
@@ -108,7 +120,10 @@ export function AttachmentsSection({
               className="flex flex-col gap-3 rounded-lg border p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
-                <p className="truncate font-medium">{attachment.originalFilename}</p>
+                <div className="flex min-w-0 items-center gap-2">
+                  <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <p className="truncate font-medium">{attachment.originalFilename}</p>
+                </div>
                 <p className="text-muted-foreground">
                   {formatFileSize(attachment.fileSizeBytes)} · {attachment.mimeType}
                 </p>
@@ -125,15 +140,36 @@ export function AttachmentsSection({
                   </Button>
                 </form>
                 {canDelete ? (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={isPending}
-                    onClick={() => deleteAttachment(attachment.id)}
-                  >
-                    <Trash2 />
-                    Delete
-                  </Button>
+                  deleteCandidate === attachment.id ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={isPending}
+                        onClick={() => deleteAttachment(attachment.id)}
+                      >
+                        Remove file
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isPending}
+                        onClick={() => setDeleteCandidate(null)}
+                      >
+                        Keep file
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isPending}
+                      onClick={() => setDeleteCandidate(attachment.id)}
+                    >
+                      <Trash2 />
+                      Delete
+                    </Button>
+                  )
                 ) : null}
               </div>
             </li>

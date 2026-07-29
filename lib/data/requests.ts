@@ -53,6 +53,7 @@ export type RequestDetail = RequestListItem & {
     body: string;
     createdAt: string;
     authorName: string | null;
+    authorRole: string | null;
   }>;
   attachments: Array<{
     id: string;
@@ -116,7 +117,7 @@ type CommentRow = {
   id: string;
   body: string;
   created_at: string;
-  profiles: { full_name: string | null } | null;
+  profiles: { full_name: string | null; role: string | null } | null;
 };
 
 type AttachmentRow = {
@@ -219,7 +220,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
       .returns<AuditLogRow[]>(),
     supabase
       .from("comments")
-      .select("id, body, created_at, profiles!comments_author_id_fkey(full_name)")
+      .select("id, body, created_at, profiles!comments_author_id_fkey(full_name, role)")
       .eq("request_id", id)
       .is("approval_step_id", null)
       .order("created_at", { ascending: false })
@@ -278,6 +279,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         body: comment.body,
         createdAt: comment.created_at,
         authorName: comment.profiles?.full_name ?? null,
+        authorRole: comment.profiles?.role ?? null,
       })) ?? [],
     attachments:
       attachments?.map((attachment) => ({

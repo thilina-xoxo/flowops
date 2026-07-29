@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/layout/page-header";
+import { StatusBadge } from "@/components/status/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { getAdminDashboardData } from "@/lib/data/admin";
@@ -12,17 +13,15 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-normal">Admin dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Request volume, workflow health, and recent system activity.
-          </p>
-        </div>
-        <Link href="/admin/workflow-rules" className={cn(buttonVariants())}>
-          Manage workflow rules
-        </Link>
-      </div>
+      <PageHeader
+        title="Administration"
+        description="Monitor request activity and manage operational workflow rules."
+        action={
+          <Link href="/admin/workflow-rules" className={cn(buttonVariants())}>
+            Manage workflow rules
+          </Link>
+        }
+      />
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {dashboard.metrics.map((metric) => (
@@ -64,7 +63,7 @@ export default async function AdminDashboardPage() {
               <div className="grid gap-3">
                 {dashboard.requestsByStatus.map((item) => (
                   <div key={item.status} className="flex items-center justify-between gap-3">
-                    <Badge variant="outline">{formatStatus(item.status)}</Badge>
+                    <StatusBadge status={item.status} />
                     <span className="font-medium">{item.count}</span>
                   </div>
                 ))}

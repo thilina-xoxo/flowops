@@ -12,8 +12,9 @@ import {
 } from "@tanstack/react-table";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ArrowUpDown, Eye } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/status/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,11 +28,12 @@ import {
 import { cn } from "@/lib/utils";
 import type { RequestListItem } from "@/lib/data/requests";
 import { requestStatuses } from "@/lib/validation/request";
-import { formatDate, formatStatus } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatStatus } from "@/lib/formatters";
 
 export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [category, setCategory] = useState("all");
   const [sorting, setSorting] = useState<SortingState>([
     { id: "updatedAt", desc: true },
   ]);
@@ -40,20 +42,27 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
     () => [
       {
         accessorKey: "title",
-        header: "Title",
+        header: "Request",
         cell: ({ row }) => (
-          <Link className="font-medium hover:underline" href={`/requests/${row.original.id}`}>
-            {row.original.title ?? "Untitled draft"}
-          </Link>
+          <div className="min-w-48">
+            <Link className="font-medium hover:underline" href={`/requests/${row.original.id}`}>
+              {row.original.title ?? "Untitled draft"}
+            </Link>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {row.original.category ?? "Uncategorized"}
+            </p>
+          </div>
         ),
+      },
+      {
+        accessorKey: "reference",
+        header: "Reference",
+        cell: () => <span className="text-muted-foreground">Not set</span>,
       },
       {
         accessorKey: "amount",
         header: "Amount",
-        cell: ({ row }) =>
-          row.original.amount === null
-            ? "Not set"
-            : `${row.original.currency} ${row.original.amount.toLocaleString()}`,
+        cell: ({ row }) => formatCurrency(row.original.amount, row.original.currency),
       },
       { accessorKey: "category", header: "Category" },
       {
@@ -64,20 +73,36 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
       {
         accessorKey: "status",
         header: "Status",
-        cell: ({ row }) => <Badge variant="outline">{formatStatus(row.original.status)}</Badge>,
-      },
-      {
-        accessorKey: "createdAt",
-        header: "Created",
-        cell: ({ row }) => formatDate(row.original.createdAt),
+        cell: ({ row }) => <StatusBadge status={row.original.status} />,
       },
       {
         accessorKey: "updatedAt",
         header: "Updated",
         cell: ({ row }) => formatDate(row.original.updatedAt),
       },
+      {
+        id: "actions",
+        header: "Actions",
+        cell: ({ row }) => (
+          <Link
+            href={`/requests/${row.original.id}`}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+          >
+            <Eye />
+            Open
+          </Link>
+        ),
+      },
     ],
     []
+  );
+
+  const categories = useMemo(
+    () =>
+      Array.from(
+        new Set(requests.map((request) => request.category).filter(Boolean))
+      ).sort() as string[],
+    [requests]
   );
 
   const filteredRequests = useMemo(() => {
@@ -86,10 +111,11 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
         search.trim().length === 0 ||
         (request.title ?? "").toLowerCase().includes(search.toLowerCase());
       const matchesStatus = status === "all" || request.status === status;
+      const matchesCategory = category === "all" || request.category === category;
 
-      return matchesSearch && matchesStatus;
+      return matchesSearch && matchesStatus && matchesCategory;
     });
-  }, [requests, search, status]);
+  }, [category, requests, search, status]);
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -110,8 +136,9 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by title"
+            placeholder="Search requests"
             className="sm:w-64"
+            aria-label="Search requests"
           />
           <select
             value={status}
@@ -125,12 +152,34 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
               </option>
             ))}
           </select>
+          <select
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+            className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            aria-label="Filter by category"
+          >
+            <option value="all">All categories</option>
+            {categories.map((requestCategory) => (
+              <option key={requestCategory} value={requestCategory}>
+                {requestCategory}
+              </option>
+            ))}
+          </select>
         </div>
-        <Link href="/requests/new" className={cn(buttonVariants())}>
-          New request
-        </Link>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setSearch("");
+            setStatus("all");
+            setCategory("all");
+          }}
+        >
+          Reset filters
+        </Button>
       </div>
 
+      <div className="overflow-x-auto rounded-lg border">
       <Table>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
@@ -142,7 +191,10 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
                     type="button"
                     onClick={header.column.getToggleSortingHandler()}
                   >
-                    {flexRender(header.column.columnDef.header, header.getContext())}
+                    <span className="inline-flex items-center gap-1">
+                      {flexRender(header.column.columnDef.header, header.getContext())}
+                      <ArrowUpDown className="size-3" aria-hidden="true" />
+                    </span>
                     {header.column.getIsSorted() === "asc" ? " ↑" : null}
                     {header.column.getIsSorted() === "desc" ? " ↓" : null}
                   </button>
@@ -171,10 +223,12 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
           )}
         </TableBody>
       </Table>
+      </div>
 
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
+      <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span>
-          Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}
+          Showing {table.getRowModel().rows.length} of {filteredRequests.length} requests · Page{" "}
+          {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}
         </span>
         <div className="flex gap-2">
           <Button

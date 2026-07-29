@@ -6,8 +6,10 @@ export default function ApprovalsLoading() {
       <CardHeader>
         <CardTitle>Loading approvals</CardTitle>
       </CardHeader>
-      <CardContent>
-        <div className="h-28 rounded-lg bg-muted" />
+      <CardContent className="grid gap-3">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="h-14 rounded-lg bg-muted" />
+        ))}
       </CardContent>
     </Card>
   );

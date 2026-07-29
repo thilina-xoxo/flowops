@@ -1,22 +1,30 @@
+import Link from "next/link";
+
+import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import { RequestsTable } from "@/components/requests/requests-table";
 import { getMyRequests } from "@/lib/data/requests";
+import { cn } from "@/lib/utils";
 
 export default async function RequestsPage() {
   const { data, error } = await getMyRequests();
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-normal">Requests</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          View and manage your purchase request drafts and submissions.
-        </p>
-      </div>
+      <PageHeader
+        title="Requests"
+        description="Create, submit, and monitor purchase requests through their approval lifecycle."
+        action={
+          <Link href="/requests/new" className={cn(buttonVariants())}>
+            New request
+          </Link>
+        }
+      />
 
       <Card>
         <CardHeader>
-          <CardTitle>My purchase requests</CardTitle>
+          <CardTitle>My requests</CardTitle>
         </CardHeader>
         <CardContent>
           {error ? (

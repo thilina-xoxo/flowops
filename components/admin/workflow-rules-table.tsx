@@ -12,8 +12,9 @@ import {
 } from "@tanstack/react-table";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
+import { ArrowUpDown } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/status/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -26,7 +27,7 @@ import {
 } from "@/components/ui/table";
 import { setWorkflowRuleActive } from "@/lib/admin/workflow-rule-actions";
 import type { WorkflowRuleListItem } from "@/lib/data/admin";
-import { formatDate, formatStatus } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] }) {
@@ -38,6 +39,7 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmRuleId, setConfirmRuleId] = useState<string | null>(null);
 
   function toggleRule(rule: WorkflowRuleListItem) {
     setError(null);
@@ -51,6 +53,7 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
         return;
       }
 
+      setConfirmRuleId(null);
       setMessage(result.message ?? "Workflow rule updated.");
     });
   }
@@ -65,13 +68,13 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
       {
         accessorKey: "minAmount",
         header: "Minimum",
-        cell: ({ row }) => formatAmount(row.original.minAmount),
+        cell: ({ row }) => formatCurrency(row.original.minAmount),
       },
       {
         accessorKey: "maxAmount",
         header: "Maximum",
         cell: ({ row }) =>
-          row.original.maxAmount === null ? "No limit" : formatAmount(row.original.maxAmount),
+          row.original.maxAmount === null ? "No limit" : formatCurrency(row.original.maxAmount),
       },
       {
         accessorKey: "requiredStages",
@@ -82,9 +85,7 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
         accessorKey: "isActive",
         header: "Status",
         cell: ({ row }) => (
-          <Badge variant={row.original.isActive ? "secondary" : "outline"}>
-            {row.original.isActive ? "Active" : "Inactive"}
-          </Badge>
+          <StatusBadge status={row.original.isActive ? "active" : "inactive"} />
         ),
       },
       { accessorKey: "priority", header: "Priority" },
@@ -109,20 +110,32 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
             >
               Edit
             </Link>
-            <Button
-              type="button"
-              variant={row.original.isActive ? "destructive" : "secondary"}
-              size="sm"
-              disabled={isPending}
-              onClick={() => toggleRule(row.original)}
-            >
-              {row.original.isActive ? "Deactivate" : "Activate"}
-            </Button>
+            {row.original.isActive && confirmRuleId !== row.original.id ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isPending}
+                onClick={() => setConfirmRuleId(row.original.id)}
+              >
+                Deactivate
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant={row.original.isActive ? "destructive" : "secondary"}
+                size="sm"
+                disabled={isPending}
+                onClick={() => toggleRule(row.original)}
+              >
+                {row.original.isActive ? "Confirm" : "Activate"}
+              </Button>
+            )}
           </div>
         ),
       },
     ],
-    [isPending]
+    [confirmRuleId, isPending]
   );
 
   const filteredRules = useMemo(() => {
@@ -189,7 +202,10 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
                       className="font-medium"
                       onClick={header.column.getToggleSortingHandler()}
                     >
-                      {flexRender(header.column.columnDef.header, header.getContext())}
+                      <span className="inline-flex items-center gap-1">
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        <ArrowUpDown className="size-3" aria-hidden="true" />
+                      </span>
                       {header.column.getIsSorted() === "asc" ? " ↑" : null}
                       {header.column.getIsSorted() === "desc" ? " ↓" : null}
                     </button>
@@ -249,8 +265,4 @@ export function WorkflowRulesTable({ rules }: { rules: WorkflowRuleListItem[] })
       </div>
     </div>
   );
-}
-
-function formatAmount(amount: number) {
-  return `USD ${amount.toLocaleString()}`;
 }

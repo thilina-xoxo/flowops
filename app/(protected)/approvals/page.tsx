@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { ManagerApprovalActions } from "@/components/approvals/manager-approval-actions";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/layout/page-header";
+import { StatusBadge } from "@/components/status/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -13,7 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getAssignedApprovals } from "@/lib/data/approvals";
-import { formatDate, formatStatus } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 export default async function ApprovalsPage() {
@@ -22,12 +23,14 @@ export default async function ApprovalsPage() {
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-normal">Approvals</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {role ? `${roleLabel} approval steps assigned to you.` : "No approval queue is assigned to your role."}
-        </p>
-      </div>
+      <PageHeader
+        title="Approvals"
+        description={
+          role
+            ? `${roleLabel} decisions assigned to you, with request context and supporting records.`
+            : "No approval queue is assigned to your role."
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -39,6 +42,7 @@ export default async function ApprovalsPage() {
               {error}
             </p>
           ) : (
+            <div className="overflow-x-auto rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -71,14 +75,12 @@ export default async function ApprovalsPage() {
                         <TableCell>{approval.requesterName ?? "Unknown"}</TableCell>
                         <TableCell>{approval.departmentName ?? "Not assigned"}</TableCell>
                         <TableCell>
-                          {approval.amount === null
-                            ? "Not set"
-                            : `${approval.currency} ${approval.amount.toLocaleString()}`}
+                          {formatCurrency(approval.amount, approval.currency)}
                         </TableCell>
                         <TableCell>{formatDate(approval.submittedAt)}</TableCell>
                         <TableCell>
                           <div className="flex flex-col gap-1">
-                            <Badge variant="outline">{formatStatus(approval.stage)}</Badge>
+                            <StatusBadge status={approval.stage} />
                             <span className="text-xs text-muted-foreground">
                               {formatStatus(approval.stepStatus)}
                             </span>
@@ -117,6 +119,7 @@ export default async function ApprovalsPage() {
                 )}
               </TableBody>
             </Table>
+            </div>
           )}
         </CardContent>
       </Card>

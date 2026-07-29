@@ -1,4 +1,5 @@
 import { LoginForm } from "@/components/auth/login-form";
+import { ProductMark } from "@/components/brand/product-mark";
 import {
   Card,
   CardContent,
@@ -9,12 +10,14 @@ import {
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-10">
-      <Card className="w-full max-w-md">
+    <main className="grid min-h-screen place-items-center bg-muted/30 px-4 py-10">
+      <Card className="w-full max-w-md border bg-background">
         <CardHeader>
-          <CardTitle>Sign in to FlowOps</CardTitle>
+          <ProductMark />
+          <CardTitle className="pt-4">Sign in to FlowOps</CardTitle>
           <CardDescription>
-            Use your Supabase email and password to access the demo workspace.
+            Access your secure workspace for requests, approvals, documents,
+            and operational history.
           </CardDescription>
         </CardHeader>
         <CardContent>

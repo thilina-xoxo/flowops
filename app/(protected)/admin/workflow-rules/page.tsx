@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { WorkflowRulesTable } from "@/components/admin/workflow-rules-table";
 import { buttonVariants } from "@/components/ui/button";
 import { getWorkflowRules } from "@/lib/data/admin";
@@ -10,20 +11,18 @@ export default async function WorkflowRulesPage() {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
-            Back to admin
+      <Link href="/admin" className="w-fit text-sm text-muted-foreground hover:underline">
+        Back to administration
+      </Link>
+      <PageHeader
+        title="Workflow rules"
+        description="Active rules are evaluated by priority and amount range for future request submissions."
+        action={
+          <Link href="/admin/workflow-rules/new" className={cn(buttonVariants())}>
+            New rule
           </Link>
-          <h1 className="mt-2 text-2xl font-semibold tracking-normal">Workflow rules</h1>
-          <p className="text-sm text-muted-foreground">
-            Active rules are evaluated by priority, then amount range, for future submissions.
-          </p>
-        </div>
-        <Link href="/admin/workflow-rules/new" className={cn(buttonVariants())}>
-          New rule
-        </Link>
-      </div>
+        }
+      />
 
       <WorkflowRulesTable rules={rules} />
     </div>
