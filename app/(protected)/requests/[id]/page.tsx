@@ -6,6 +6,7 @@ import { InitialsAvatar } from "@/components/brand/product-mark";
 import { CommentForm } from "@/components/comments/comment-form";
 import { PageHeader } from "@/components/layout/page-header";
 import { ApprovalTimeline } from "@/components/requests/approval-timeline";
+import { ChangeRequestPanel } from "@/components/requests/change-request-panel";
 import { RequestDetailActions } from "@/components/requests/request-detail-actions";
 import { StatusBadge } from "@/components/status/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export default async function RequestDetailPage({
   ]);
   const canEditDraft = request.status === "draft" && request.requestedBy === profile?.id;
   const canDeleteAttachments = canEditDraft;
+  const isOwner = request.requestedBy === profile?.id;
 
   return (
     <div className="grid gap-6">
@@ -46,6 +48,14 @@ export default async function RequestDetailPage({
         <Detail label="Requester" value={request.requesterName ?? "Unknown"} />
         <Detail label="Created" value={formatDate(request.createdAt)} />
       </section>
+
+      {request.activeChangeRequest ? (
+        <ChangeRequestPanel
+          changeRequest={request.activeChangeRequest}
+          request={request}
+          isOwner={isOwner}
+        />
+      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <div className="grid gap-6">

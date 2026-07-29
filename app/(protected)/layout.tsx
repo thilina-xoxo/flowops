@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell/app-shell";
+import { getMyNotifications } from "@/lib/data/notifications";
 import { getAuthenticatedProfile } from "@/lib/data/profiles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -20,7 +21,18 @@ export default async function ProtectedLayout({
     redirect("/login");
   }
 
-  const profile = await getAuthenticatedProfile();
+  const [profile, notifications] = await Promise.all([
+    getAuthenticatedProfile(),
+    getMyNotifications(),
+  ]);
 
-  return <AppShell profile={profile}>{children}</AppShell>;
+  return (
+    <AppShell
+      profile={profile}
+      notifications={notifications.data}
+      unreadNotificationCount={notifications.unreadCount}
+    >
+      {children}
+    </AppShell>
+  );
 }

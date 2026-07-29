@@ -63,6 +63,22 @@ export type RequestDetail = RequestListItem & {
     createdAt: string;
     uploaderName: string | null;
   }>;
+  activeChangeRequest: ChangeRequestDetail | null;
+};
+
+export type ChangeRequestDetail = {
+  id: string;
+  requestId: string;
+  requestTitle: string | null;
+  requestReference: string | null;
+  requestedByName: string | null;
+  requestedByRole: string | null;
+  requestedStage: string;
+  requestType: string;
+  message: string;
+  responseMode: string;
+  allowedFields: string[];
+  createdAt: string;
 };
 
 type RequestListRow = {
@@ -129,6 +145,19 @@ type AttachmentRow = {
   profiles: { full_name: string | null } | null;
 };
 
+type ChangeRequestRow = {
+  id: string;
+  request_id: string;
+  requested_stage: string;
+  request_type: string;
+  message: string;
+  response_mode: string;
+  allowed_fields: string[];
+  created_at: string;
+  profiles: { full_name: string | null; role: string | null } | null;
+  requests: { title: string | null; reference_number: string | null } | null;
+};
+
 export async function getMyRequests(): Promise<{
   data: RequestListItem[];
   error: string | null;
@@ -146,6 +175,41 @@ export async function getMyRequests(): Promise<{
 
   return {
     data: data.map(mapRequestListRow),
+    error: null,
+  };
+}
+
+export async function getMyAttentionRequests(): Promise<{
+  data: ChangeRequestDetail[];
+  error: string | null;
+}> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("change_requests")
+    .select(
+      `
+        id,
+        request_id,
+        requested_stage,
+        request_type,
+        message,
+        response_mode,
+        allowed_fields,
+        created_at,
+        profiles!change_requests_requested_by_fkey(full_name, role),
+        requests(title, reference_number)
+      `
+    )
+    .eq("status", "open")
+    .order("created_at", { ascending: false })
+    .returns<ChangeRequestRow[]>();
+
+  if (error) {
+    return { data: [], error: error.message };
+  }
+
+  return {
+    data: data.map(mapChangeRequestRow),
     error: null,
   };
 }
@@ -188,6 +252,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
     { data: auditLogs },
     { data: comments },
     { data: attachments },
+    { data: changeRequests },
   ] = await Promise.all([
     supabase
       .from("approval_steps")
@@ -233,6 +298,27 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
       .eq("request_id", id)
       .order("created_at", { ascending: false })
       .returns<AttachmentRow[]>(),
+    supabase
+      .from("change_requests")
+      .select(
+        `
+          id,
+          request_id,
+          requested_stage,
+          request_type,
+          message,
+          response_mode,
+          allowed_fields,
+          created_at,
+          profiles!change_requests_requested_by_fkey(full_name, role),
+          requests(title, reference_number)
+        `
+      )
+      .eq("request_id", id)
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .returns<ChangeRequestRow[]>(),
   ]);
 
   return {
@@ -290,6 +376,24 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         createdAt: attachment.created_at,
         uploaderName: attachment.profiles?.full_name ?? null,
       })) ?? [],
+    activeChangeRequest: changeRequests?.[0] ? mapChangeRequestRow(changeRequests[0]) : null,
+  };
+}
+
+function mapChangeRequestRow(row: ChangeRequestRow): ChangeRequestDetail {
+  return {
+    id: row.id,
+    requestId: row.request_id,
+    requestTitle: row.requests?.title ?? null,
+    requestReference: row.requests?.reference_number ?? null,
+    requestedByName: row.profiles?.full_name ?? null,
+    requestedByRole: row.profiles?.role ?? null,
+    requestedStage: row.requested_stage,
+    requestType: row.request_type,
+    message: row.message,
+    responseMode: row.response_mode,
+    allowedFields: row.allowed_fields ?? [],
+    createdAt: row.created_at,
   };
 }
 

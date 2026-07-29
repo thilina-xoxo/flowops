@@ -6,6 +6,7 @@ export const requestStatuses = [
   "pending_manager",
   "pending_finance",
   "pending_director",
+  "awaiting_employee_response",
   "approved",
   "rejected",
   "cancelled",

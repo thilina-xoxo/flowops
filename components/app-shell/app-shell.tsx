@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 
 import { InitialsAvatar, ProductMark } from "@/components/brand/product-mark";
+import { NotificationsMenu } from "@/components/notifications/notifications-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
+import type { NotificationItem } from "@/lib/data/notifications";
 import type { AuthenticatedProfile } from "@/lib/data/profiles";
 import { cn } from "@/lib/utils";
 import { formatStatus } from "@/lib/formatters";
@@ -46,7 +48,14 @@ const baseNavItems = [
 export function AppShell({
   children,
   profile,
-}: Readonly<{ children: React.ReactNode; profile: AuthenticatedProfile | null }>) {
+  notifications = [],
+  unreadNotificationCount = 0,
+}: Readonly<{
+  children: React.ReactNode;
+  profile: AuthenticatedProfile | null;
+  notifications?: NotificationItem[];
+  unreadNotificationCount?: number;
+}>) {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -137,12 +146,18 @@ export function AppShell({
                 {getPageContext(pathname)}
               </div>
             </div>
-            <form action="/logout" method="post">
-              <Button type="submit" variant="outline" size="sm">
-                <LogOut />
-                Sign out
-              </Button>
-            </form>
+            <div className="flex items-center gap-2">
+              <NotificationsMenu
+                notifications={notifications}
+                unreadCount={unreadNotificationCount}
+              />
+              <form action="/logout" method="post">
+                <Button type="submit" variant="outline" size="sm">
+                  <LogOut />
+                  Sign out
+                </Button>
+              </form>
+            </div>
           </div>
         </header>
 

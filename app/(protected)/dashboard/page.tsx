@@ -8,15 +8,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { getAssignedApprovals } from "@/lib/data/approvals";
 import { getAdminDashboardData } from "@/lib/data/admin";
 import { getAuthenticatedProfile } from "@/lib/data/profiles";
-import { getMyRequests } from "@/lib/data/requests";
+import { getMyAttentionRequests, getMyRequests } from "@/lib/data/requests";
 import { formatCurrency, formatDate, formatStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 export default async function DashboardPage() {
-  const [profile, requestsResult, approvalsResult] = await Promise.all([
+  const [profile, requestsResult, approvalsResult, attentionResult] = await Promise.all([
     getAuthenticatedProfile(),
     getMyRequests(),
     getAssignedApprovals(),
+    getMyAttentionRequests(),
   ]);
   const adminData =
     profile?.role === "administrator" ? await getAdminDashboardData() : null;
@@ -97,11 +98,39 @@ export default async function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck className="size-4" aria-hidden="true" />
-              Work requiring attention
+              {profile?.role === "employee"
+                ? "Requests requiring your attention"
+                : "Work requiring attention"}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {pendingApprovals.length ? (
+            {profile?.role === "employee" ? (
+              attentionResult.data.length ? (
+                <ol className="grid gap-3">
+                  {attentionResult.data.slice(0, 5).map((changeRequest) => (
+                    <li key={changeRequest.id} className="rounded-lg border p-3 text-sm">
+                      <Link
+                        href={`/requests/${changeRequest.requestId}`}
+                        className="font-medium hover:underline"
+                      >
+                        {changeRequest.requestTitle ?? "Untitled request"}
+                      </Link>
+                      <p className="mt-1 text-muted-foreground">
+                        {formatStatus(changeRequest.requestType)} requested by{" "}
+                        {changeRequest.requestedByName ?? "reviewer"}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="text-sm">
+                  <p className="font-medium">You&apos;re all caught up</p>
+                  <p className="mt-1 text-muted-foreground">
+                    No requests currently require additional information or updates from you.
+                  </p>
+                </div>
+              )
+            ) : pendingApprovals.length ? (
               <ol className="grid gap-3">
                 {pendingApprovals.slice(0, 5).map((approval) => (
                   <li key={approval.stepId} className="rounded-lg border p-3 text-sm">

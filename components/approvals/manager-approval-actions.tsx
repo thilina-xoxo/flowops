@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { RequestChangesDialog } from "@/components/approvals/request-changes-dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -100,6 +101,7 @@ export function ManagerApprovalActions({
           <XCircle />
           Reject
         </Button>
+        <RequestChangesDialog stepId={stepId} />
       </div>
       {decision ? (
         <div className="rounded-lg border bg-background p-3 text-sm">

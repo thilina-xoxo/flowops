@@ -188,6 +188,54 @@ Each authenticated user must have a profile containing user ID, full name, role,
 - File access must follow request access permissions.
 - Use generated storage paths rather than trusting raw user filenames.
 
+## 7A. Reviewer-requested changes and employee response
+
+### CHG-001 Reviewer-requested changes
+
+An assigned manager, finance approver, or director may request changes only for
+the active approval step they own. Requesting changes pauses that approval step,
+records the requesting stage, changes the request status to
+`awaiting_employee_response`, assigns the response to the employee who owns the
+request, creates an in-app notification, and writes an audit log entry.
+
+### CHG-002 Response types and modes
+
+Supported request types are clarification, supporting document, correct request
+details, additional information, and other. Supported response modes are reply
+only, upload supporting document, edit selected fields, and edit and attach
+documents. The reviewer message is required, and employee field corrections must
+be limited to the fields explicitly allowed by the reviewer.
+
+### CHG-003 Employee response
+
+Only the request owner may respond to an open change request. The response may
+include a message, permitted field corrections, and permitted attachments. After
+the response is submitted, the request returns to the approval stage that
+requested the change and the same approver must review it before approving or
+rejecting.
+
+### CHG-004 Material change restart
+
+Material fields are amount, currency, department, category, and business
+justification. Comment-only and attachment-only responses do not restart prior
+approvals. If a material field changes after submission, the workflow must be
+re-evaluated, unfinished approval steps must be invalidated, and approval must
+restart from Manager with audit history preserved.
+
+### NOTIF-001 In-app notifications
+
+In-app notifications must support unread count, notification list, mark as read,
+and links to the relevant request. Notifications must include request reference,
+request title, actor name and role where applicable, request type or action
+summary, short message, timestamp, unread status, and recipient ownership.
+
+### AUTH-004 Change request authorization
+
+Users cannot spoof requester, responder, approval stage, response ownership, or
+notification recipient IDs. Unrelated employees cannot view or respond to change
+requests. Later approval stages cannot activate while a request is awaiting
+employee response. Audit logs remain append-only for normal users.
+
 ## 8. Auditability
 
 ### AUD-001 Audit log events
@@ -316,6 +364,25 @@ Given an active approver rejects a request, then the request becomes rejected, r
 ### AC-008 RLS isolation
 
 Given two employees exist, when employee A queries requests, then employee A cannot access employee B's private requests.
+
+### AC-009 Reviewer requests changes
+
+Given an assigned active reviewer requests clarification, when the request is
+returned to the employee, then the request becomes `awaiting_employee_response`,
+the active step becomes `changes_requested`, the employee receives an unread
+notification, and no later stage is activated.
+
+### AC-010 Employee responds to requested changes
+
+Given an employee responds to an open change request without changing material
+fields, when the response is submitted, then the request returns to the same
+reviewer and the same approval stage.
+
+### AC-011 Material change restart
+
+Given an employee changes amount, currency, department, category, or business
+justification while responding, when the response is submitted, then the
+workflow is re-evaluated and approval restarts from Manager.
 
 ## 14. Recommended implementation order
 
