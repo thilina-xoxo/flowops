@@ -30,6 +30,7 @@ export type RequestDetail = RequestListItem & {
     stage: string;
     stepOrder: number;
     status: string;
+    assignedApproverId: string | null;
     assignedApproverName: string | null;
     activatedAt: string | null;
     actedAt: string | null;
@@ -109,6 +110,7 @@ type ApprovalStepRow = {
   stage: string;
   step_order: number;
   status: string;
+  assigned_approver_id: string | null;
   activated_at: string | null;
   acted_at: string | null;
   profiles: { full_name: string | null } | null;
@@ -262,6 +264,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
           stage,
           step_order,
           status,
+          assigned_approver_id,
           activated_at,
           acted_at,
           profiles!approval_steps_assigned_approver_id_fkey(full_name),
@@ -338,6 +341,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         stage: step.stage,
         stepOrder: step.step_order,
         status: step.status,
+        assignedApproverId: step.assigned_approver_id,
         assignedApproverName: step.profiles?.full_name ?? null,
         activatedAt: step.activated_at,
         actedAt: step.acted_at,

@@ -22,7 +22,15 @@ import {
 } from "@/lib/validation/change-request";
 import { formatStatus } from "@/lib/formatters";
 
-export function RequestChangesDialog({ stepId }: { stepId: string }) {
+export function RequestChangesDialog({
+  stepId,
+  triggerLabel = "Request Information",
+  triggerVariant = "outline",
+}: {
+  stepId: string;
+  triggerLabel?: string;
+  triggerVariant?: "default" | "outline";
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [requestType, setRequestType] = useState("clarification");
@@ -67,12 +75,18 @@ export function RequestChangesDialog({ stepId }: { stepId: string }) {
 
   return (
     <>
-      <Button type="button" variant="outline" disabled={isPending} onClick={() => setIsOpen(true)}>
+      <Button
+        type="button"
+        variant={triggerVariant}
+        className="w-full justify-start"
+        disabled={isPending}
+        onClick={() => setIsOpen(true)}
+      >
         <MessageSquareWarning />
-        Request Information
+        {triggerLabel}
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Request information</DialogTitle>
             <DialogDescription>
@@ -87,7 +101,7 @@ export function RequestChangesDialog({ stepId }: { stepId: string }) {
                 id={`${stepId}-change-type`}
                 value={requestType}
                 onChange={(event) => setRequestType(event.target.value)}
-                className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {changeRequestTypes.map((type) => (
                   <option key={type} value={type}>
@@ -102,7 +116,7 @@ export function RequestChangesDialog({ stepId }: { stepId: string }) {
                 id={`${stepId}-response-mode`}
                 value={responseMode}
                 onChange={(event) => setResponseMode(event.target.value)}
-                className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {changeResponseModes.map((mode) => (
                   <option key={mode} value={mode}>
@@ -115,6 +129,7 @@ export function RequestChangesDialog({ stepId }: { stepId: string }) {
               <Label htmlFor={`${stepId}-change-message`}>Message</Label>
               <Textarea
                 id={`${stepId}-change-message`}
+                className="w-full max-w-full"
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 rows={4}
@@ -142,11 +157,22 @@ export function RequestChangesDialog({ stepId }: { stepId: string }) {
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             {success ? <p className="text-sm text-emerald-600">{success}</p> : null}
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={isPending} onClick={() => setIsOpen(false)}>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-auto"
+              disabled={isPending}
+              onClick={() => setIsOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="button" disabled={isPending} onClick={submit}>
+            <Button
+              type="button"
+              className="w-full sm:w-auto"
+              disabled={isPending}
+              onClick={submit}
+            >
               {isPending ? "Requesting..." : "Send request"}
             </Button>
           </DialogFooter>

@@ -7,7 +7,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { addRequestComment } from "@/lib/comments/actions";
 
-export function CommentForm({ requestId }: { requestId: string }) {
+export function CommentForm({
+  requestId,
+  label = "Add discussion note",
+  helperText,
+  buttonLabel = "Add note",
+}: {
+  requestId: string;
+  label?: string;
+  helperText?: string;
+  buttonLabel?: string;
+}) {
   const [body, setBody] = useState("");
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -31,11 +41,18 @@ export function CommentForm({ requestId }: { requestId: string }) {
   }
 
   return (
-    <div className="grid gap-3">
-      <div className="grid gap-2">
-        <Label htmlFor="request-comment">Add discussion note</Label>
+    <div className="grid min-w-0 gap-3">
+      <div className="grid min-w-0 gap-2">
+        <Label htmlFor="request-comment">{label}</Label>
+        {helperText ? (
+          <p id="request-comment-help" className="text-sm text-muted-foreground">
+            {helperText}
+          </p>
+        ) : null}
         <Textarea
           id="request-comment"
+          className="w-full max-w-full"
+          aria-describedby={helperText ? "request-comment-help" : undefined}
           value={body}
           onChange={(event) => setBody(event.target.value)}
           placeholder="Add a note for this invoice"
@@ -43,9 +60,9 @@ export function CommentForm({ requestId }: { requestId: string }) {
           maxLength={1000}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button type="button" onClick={submitComment} disabled={isPending}>
-          {isPending ? "Adding..." : "Add note"}
+          {isPending ? "Adding..." : buttonLabel}
         </Button>
         <span className="text-sm text-muted-foreground">{body.length}/1000</span>
       </div>

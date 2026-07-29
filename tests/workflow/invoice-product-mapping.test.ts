@@ -116,7 +116,8 @@ describe("invoice approval product mapping", () => {
   it("shows only actionable invoices in the approver queue", () => {
     expect(approvalsData).toContain('.eq("status", "active")');
     expect(approvalsTable).toContain("Search invoices");
-    expect(approvalsTable).toContain("No invoices require your approval.");
+    expect(approvalsTable).toContain("Awaiting my review");
+    expect(approvalsTable).toContain("No invoices awaiting your approval");
     expect(approvalsTable).not.toContain("All assigned invoices");
     expect(approvalsTable).not.toContain("Approved for payment");
   });

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { AttachmentsSection } from "@/components/attachments/attachments-section";
+import { ManagerApprovalActions } from "@/components/approvals/manager-approval-actions";
 import { InitialsAvatar } from "@/components/brand/product-mark";
 import { CommentForm } from "@/components/comments/comment-form";
 import { PageHeader } from "@/components/layout/page-header";
@@ -29,6 +30,136 @@ export default async function RequestDetailPage({
   const canEditDraft = request.status === "draft" && request.requestedBy === profile?.id;
   const canDeleteAttachments = canEditDraft;
   const isOwner = request.requestedBy === profile?.id;
+  const activeApprovalStep = request.approvalSteps.find(
+    (step) =>
+      step.status === "active" &&
+      step.assignedApproverId === profile?.id &&
+      request.status === `pending_${step.stage}`
+  );
+
+  if (activeApprovalStep) {
+    return (
+      <div className="grid max-w-full gap-4 overflow-x-hidden">
+        <Link href="/approvals" className="w-fit text-sm text-muted-foreground hover:underline">
+          Back to My Approvals
+        </Link>
+
+        <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,23.75rem)]">
+          <div className="min-w-0 rounded-lg border bg-card">
+            <section className="grid min-w-0 gap-5 p-5">
+              <div>
+                <h2 className="text-base font-semibold">Invoice overview</h2>
+              </div>
+
+              <div className="grid min-w-0 gap-5">
+                <div className="grid min-w-0 gap-3 border-b pb-5">
+                  <p className="text-sm font-medium">Invoice details</p>
+                  <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                    <Detail label="Invoice number" value={notProvided(request.referenceNumber)} />
+                    <Detail label="Invoice date" value="Not provided" />
+                    <Detail label="Supplier" value={notProvided(request.supplierName)} />
+                    <Detail label="Category" value={notProvided(request.category)} />
+                    <Detail label="Approval status" value={<StatusBadge status={request.status} />} />
+                  </dl>
+                </div>
+
+                <div className="grid min-w-0 gap-3 border-b pb-5">
+                  <p className="text-sm font-medium">Financial details</p>
+                  <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                    <Detail label="Amount" value={formatCurrency(request.amount, request.currency)} />
+                    <Detail label="Currency" value={request.currency} />
+                    <Detail label="Tax amount" value="Not provided" />
+                    <Detail label="Due date" value={formatDate(request.requiredBy)} />
+                    <Detail label="Purchase order" value="Not provided" />
+                    <Detail label="Cost centre" value={notProvided(request.costCenter)} />
+                  </dl>
+                </div>
+
+                <div className="grid min-w-0 gap-3 border-b pb-5">
+                  <p className="text-sm font-medium">Submission details</p>
+                  <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                    <Detail label="Submitted by" value={request.requesterName ?? "Unknown"} />
+                    <Detail label="Department" value={request.departmentName ?? "Not assigned"} />
+                    <Detail label="Submitted date" value={formatDate(request.createdAt)} />
+                  </dl>
+                </div>
+
+                <div className="grid min-w-0 gap-2 text-sm">
+                  <span className="text-muted-foreground">Business justification</span>
+                  <p className="min-w-0 leading-6 [overflow-wrap:anywhere]">
+                    {notProvided(request.businessJustification)}
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section className="grid min-w-0 gap-5 border-t p-5">
+              <div>
+                <h2 className="text-base font-semibold">Comments</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Add context or clarification for this invoice.
+                </p>
+              </div>
+
+              {request.comments.length ? (
+                <ol className="grid min-w-0 gap-0">
+                  {request.comments.map((comment) => (
+                    <li
+                      key={comment.id}
+                      className="flex min-w-0 gap-3 border-t py-4 first:border-t-0 first:pt-0 last:pb-0"
+                    >
+                      <InitialsAvatar name={comment.authorName} />
+                      <div className="min-w-0 text-sm">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <p className="font-medium">{comment.authorName ?? "Unknown"}</p>
+                          <span className="text-xs text-muted-foreground">
+                            {formatStatus(comment.authorRole ?? "User")}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {formatDateTime(comment.createdAt)}
+                          </span>
+                        </div>
+                        <p className="mt-1 leading-6 [overflow-wrap:anywhere]">{comment.body}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="rounded-lg border border-dashed p-4 text-sm">
+                  <p className="font-medium">No comments yet</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Add a comment when more context would help this review.
+                  </p>
+                </div>
+              )}
+
+              <div className="border-t pt-5">
+                <CommentForm
+                  requestId={request.id}
+                  label="Add a comment"
+                  helperText="Provide any context relevant to this review."
+                  buttonLabel="Post Comment"
+                />
+              </div>
+            </section>
+          </div>
+
+          <aside className="grid min-w-0 max-w-full content-start gap-6 xl:sticky xl:top-[calc(var(--app-header-height)+1.5rem)]">
+            <ManagerApprovalActions
+              stepId={activeApprovalStep.id}
+              stage={
+                activeApprovalStep.stage === "director"
+                  ? "director"
+                  : activeApprovalStep.stage === "finance"
+                    ? "finance"
+                    : "manager"
+              }
+            />
+          </aside>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-6">
@@ -194,6 +325,10 @@ function Detail({ label, value }: { label: string; value: ReactNode }) {
       <dd className="mt-1 text-sm font-medium">{value}</dd>
     </div>
   );
+}
+
+function notProvided(value: string | null) {
+  return value?.trim() ? value : "Not provided";
 }
 
 function summarizeMetadata(metadata: Record<string, unknown>) {

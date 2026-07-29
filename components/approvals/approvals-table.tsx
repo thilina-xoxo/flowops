@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { AlertCircle, Clock3, Search } from "lucide-react";
 
-import { ManagerApprovalActions } from "@/components/approvals/manager-approval-actions";
 import { StatusBadge } from "@/components/status/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,10 +16,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { ApprovalItem } from "@/lib/data/approvals";
-import { formatCurrency, formatDate, formatStatus } from "@/lib/formatters";
+import { formatCurrency, formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
-export function ApprovalsTable({ approvals }: { approvals: ApprovalItem[] }) {
+export function ApprovalsTable({
+  approvals,
+  role,
+}: {
+  approvals: ApprovalItem[];
+  role: string | null;
+}) {
   const [search, setSearch] = useState("");
 
   const filteredApprovals = useMemo(() => {
@@ -34,21 +40,36 @@ export function ApprovalsTable({ approvals }: { approvals: ApprovalItem[] }) {
     });
   }, [approvals, search]);
 
+  const hasFilters = search.trim().length > 0;
+
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search invoices"
-          className="sm:w-72"
-          aria-label="Search invoices requiring approval"
-        />
-        {search ? (
-          <Button type="button" variant="outline" onClick={() => setSearch("")}>
-            Reset search
-          </Button>
-        ) : null}
+    <div className="grid gap-5">
+      <ApprovalSummary count={approvals.length} role={role} />
+
+      <div className="flex flex-col gap-3 border-y py-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative w-full lg:max-w-sm">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by invoice, submitter, or department"
+            className="h-9 pl-8"
+            aria-label="Search invoices requiring approval"
+          />
+        </div>
+        <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between lg:justify-end">
+          <span>
+            Showing {filteredApprovals.length} of {approvals.length} invoices
+          </span>
+          {hasFilters ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => setSearch("")}>
+              Reset filters
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <div className="grid gap-3 md:hidden">
@@ -57,9 +78,7 @@ export function ApprovalsTable({ approvals }: { approvals: ApprovalItem[] }) {
             <ApprovalCard key={approval.stepId} approval={approval} />
           ))
         ) : (
-          <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
-            {search ? "No invoices match your search." : "No invoices require your approval."}
-          </div>
+          <ApprovalEmptyState hasFilters={hasFilters} onReset={() => setSearch("")} />
         )}
       </div>
 
@@ -70,9 +89,10 @@ export function ApprovalsTable({ approvals }: { approvals: ApprovalItem[] }) {
               <TableHead>Invoice</TableHead>
               <TableHead>Submitted by</TableHead>
               <TableHead>Department</TableHead>
-              <TableHead>Amount</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
               <TableHead>Submitted</TableHead>
               <TableHead>Stage</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -83,91 +103,98 @@ export function ApprovalsTable({ approvals }: { approvals: ApprovalItem[] }) {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  {search ? "No invoices match your search." : "No invoices require your approval."}
+                <TableCell colSpan={8} className="h-32">
+                  <ApprovalEmptyState hasFilters={hasFilters} onReset={() => setSearch("")} />
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </div>
+    </div>
+  );
+}
 
-      <p className="text-sm text-muted-foreground">
-        Showing {filteredApprovals.length} of {approvals.length} invoices requiring approval.
-      </p>
+function ApprovalSummary({ count, role }: { count: number; role: string | null }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
+        <p className="text-sm font-medium text-muted-foreground">Awaiting my review</p>
+        <div className="mt-2 flex items-end justify-between gap-3">
+          <p className="text-2xl font-semibold">{count}</p>
+          <StatusBadge status="active" />
+        </div>
+      </div>
+      <div className="rounded-lg border p-4">
+        <p className="text-sm font-medium text-muted-foreground">Current responsibility</p>
+        <div className="mt-2 flex items-end justify-between gap-3">
+          <p className="text-base font-semibold">{getStageLabel(role)}</p>
+          <Clock3 className="size-4 text-muted-foreground" aria-hidden="true" />
+        </div>
+      </div>
     </div>
   );
 }
 
 function ApprovalCard({ approval }: { approval: ApprovalItem }) {
-  const canAct = canActOnApproval(approval);
-
   return (
-    <article className="rounded-lg border bg-card p-3">
+    <article className="rounded-lg border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <Link href={`/requests/${approval.requestId}`} className="font-medium hover:underline">
+          <Link
+            href={`/requests/${approval.requestId}`}
+            className="line-clamp-2 font-medium hover:underline"
+          >
             {approval.requestTitle ?? "Untitled invoice"}
           </Link>
           <p className="mt-1 text-sm text-muted-foreground">
-            {approval.requesterName ?? "Unknown"} · {approval.departmentName ?? "No department"}
+            Submitted by {approval.requesterName ?? "Unknown"}
           </p>
         </div>
         <StatusBadge status={approval.requestStatus} />
       </div>
-      <div className="mt-3 grid gap-1 text-sm text-muted-foreground">
-        <span>{formatCurrency(approval.amount, approval.currency)}</span>
-        <span>Submitted {formatDate(approval.submittedAt)}</span>
-        <span>{formatStatus(approval.stage)} · {formatStatus(approval.stepStatus)}</span>
+      <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <ApprovalMeta label="Amount" value={formatCurrency(approval.amount, approval.currency)} />
+        <ApprovalMeta label="Submitted" value={formatDate(approval.submittedAt)} />
+        <ApprovalMeta label="Department" value={approval.departmentName ?? "Not assigned"} />
+        <ApprovalMeta label="Stage" value={getStageLabel(approval.stage)} />
       </div>
       <div className="mt-3">
-        {canAct ? <ApprovalActions approval={approval} /> : <ReviewLink requestId={approval.requestId} />}
+        <ReviewLink requestId={approval.requestId} />
       </div>
     </article>
   );
 }
 
 function ApprovalRow({ approval }: { approval: ApprovalItem }) {
-  const canAct = canActOnApproval(approval);
-
   return (
-    <TableRow>
+    <TableRow className="hover:bg-muted/40">
       <TableCell>
-        <Link href={`/requests/${approval.requestId}`} className="font-medium hover:underline">
-          {approval.requestTitle ?? "Untitled invoice"}
-        </Link>
+        <div className="min-w-56">
+          <Link href={`/requests/${approval.requestId}`} className="font-medium hover:underline">
+            {approval.requestTitle ?? "Untitled invoice"}
+          </Link>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {approval.departmentName ?? "Department not assigned"}
+          </p>
+        </div>
       </TableCell>
       <TableCell>{approval.requesterName ?? "Unknown"}</TableCell>
       <TableCell>{approval.departmentName ?? "Not assigned"}</TableCell>
-      <TableCell>{formatCurrency(approval.amount, approval.currency)}</TableCell>
+      <TableCell className="text-right font-medium">
+        {formatCurrency(approval.amount, approval.currency)}
+      </TableCell>
       <TableCell>{formatDate(approval.submittedAt)}</TableCell>
       <TableCell>
-        <div className="flex flex-col gap-1">
-          <StatusBadge status={approval.requestStatus} />
-          <span className="text-xs text-muted-foreground">
-            {formatStatus(approval.stage)} · {formatStatus(approval.stepStatus)}
-          </span>
-        </div>
+        <span className="text-sm font-medium">{getStageLabel(approval.stage)}</span>
       </TableCell>
-      <TableCell className="min-w-64">
-        {canAct ? <ApprovalActions approval={approval} /> : <ReviewLink requestId={approval.requestId} />}
+      <TableCell>
+        <StatusBadge status={approval.stepStatus} />
+      </TableCell>
+      <TableCell className="w-36">
+        <ReviewLink requestId={approval.requestId} />
       </TableCell>
     </TableRow>
-  );
-}
-
-function ApprovalActions({ approval }: { approval: ApprovalItem }) {
-  return (
-    <ManagerApprovalActions
-      stepId={approval.stepId}
-      stage={
-        approval.stage === "director"
-          ? "director"
-          : approval.stage === "finance"
-            ? "finance"
-            : "manager"
-      }
-    />
   );
 }
 
@@ -175,16 +202,53 @@ function ReviewLink({ requestId }: { requestId: string }) {
   return (
     <Link
       href={`/requests/${requestId}`}
-      className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full sm:w-auto")}
+      aria-label="Review invoice"
     >
       Review Invoice
     </Link>
   );
 }
 
-function canActOnApproval(approval: ApprovalItem) {
+function ApprovalMeta({ label, value }: { label: string; value: string }) {
   return (
-    approval.stepStatus === "active" &&
-    approval.requestStatus === `pending_${approval.stage}`
+    <div>
+      <p className="text-xs font-medium uppercase text-muted-foreground">{label}</p>
+      <p className="mt-1 font-medium">{value}</p>
+    </div>
   );
+}
+
+function ApprovalEmptyState({
+  hasFilters,
+  onReset,
+}: {
+  hasFilters: boolean;
+  onReset: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-8 text-center">
+      <AlertCircle className="size-5 text-muted-foreground" aria-hidden="true" />
+      <p className="mt-3 font-medium">
+        {hasFilters ? "No matching invoices" : "No invoices awaiting your approval"}
+      </p>
+      <p className="mt-1 max-w-md text-sm text-muted-foreground">
+        {hasFilters
+          ? "Try adjusting your search or filters."
+          : "Invoices assigned to your approval stage will appear here."}
+      </p>
+      {hasFilters ? (
+        <Button type="button" variant="outline" size="sm" className="mt-4" onClick={onReset}>
+          Reset filters
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function getStageLabel(stage: string | null) {
+  if (stage === "manager") return "Manager Review";
+  if (stage === "finance") return "Finance Review";
+  if (stage === "director") return "Director Approval";
+  return "Approval Review";
 }
