@@ -47,6 +47,18 @@ const approvalActions = readFileSync(
   join(process.cwd(), "components", "approvals", "manager-approval-actions.tsx"),
   "utf8"
 );
+const dashboardPage = readFileSync(
+  join(process.cwd(), "app", "(protected)", "dashboard", "page.tsx"),
+  "utf8"
+);
+const approvalsData = readFileSync(
+  join(process.cwd(), "lib", "data", "approvals.ts"),
+  "utf8"
+);
+const approvalsTable = readFileSync(
+  join(process.cwd(), "components", "approvals", "approvals-table.tsx"),
+  "utf8"
+);
 
 describe("invoice approval product mapping", () => {
   it("maps the internal employee role to Purchasing Officer in product UI", () => {
@@ -88,6 +100,25 @@ describe("invoice approval product mapping", () => {
     expect(approvalActions).toContain("Approve Invoice");
     expect(approvalActions).toContain("Reject Invoice");
     expect(approvalActions).toContain("approve it for payment");
+  });
+
+  it("keeps draft invoice metrics only in the Purchasing Officer dashboard view", () => {
+    expect(dashboardPage).toContain("isPurchasingOfficer ? (");
+    expect(dashboardPage).toContain('label="Draft invoices"');
+    expect(dashboardPage).toContain('label="Awaiting approval"');
+    expect(dashboardPage).toContain('href={approverPendingStatus ? `/requests?status=${approverPendingStatus}` : "/requests"}');
+    expect(dashboardPage).toContain('href="/requests?status=approved"');
+    expect(dashboardPage).toContain('href="/requests?status=rejected"');
+    expect(dashboardPage).not.toContain('href="/approvals?status=approved"');
+    expect(dashboardPage).not.toContain('href="/approvals?status=rejected"');
+  });
+
+  it("shows only actionable invoices in the approver queue", () => {
+    expect(approvalsData).toContain('.eq("status", "active")');
+    expect(approvalsTable).toContain("Search invoices");
+    expect(approvalsTable).toContain("No invoices require your approval.");
+    expect(approvalsTable).not.toContain("All assigned invoices");
+    expect(approvalsTable).not.toContain("Approved for payment");
   });
 
   it("normalizes visible notification wording to invoice terminology", () => {

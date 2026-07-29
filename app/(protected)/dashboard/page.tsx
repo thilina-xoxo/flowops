@@ -33,6 +33,25 @@ export default async function DashboardPage() {
     (approval) => approval.stepStatus === "active"
   );
   const isPurchasingOfficer = profile?.role === "employee";
+  const isApprover =
+    profile?.role === "manager" || profile?.role === "finance" || profile?.role === "director";
+  const actionableApprovals = approvalsResult.data.filter(
+    (approval) =>
+      approval.stepStatus === "active" &&
+      approval.requestStatus === `pending_${approval.stage}`
+  );
+  const approverPendingStatus = getApproverPendingStatus(profile?.role);
+  const approverCounts = {
+    active: actionableApprovals.length,
+    approved: requests.filter((request) => request.status === "approved").length,
+    rejected: requests.filter((request) => request.status === "rejected").length,
+  };
+  const adminCounts = {
+    total: requests.length,
+    pending: requests.filter((request) => request.status.startsWith("pending_")).length,
+    approved: requests.filter((request) => request.status === "approved").length,
+    rejected: requests.filter((request) => request.status === "rejected").length,
+  };
 
   return (
     <div className="grid gap-6">
@@ -47,10 +66,39 @@ export default async function DashboardPage() {
       />
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Draft invoices" value={counts.draft} />
-        <MetricCard label="Awaiting approval" value={counts.pending} />
-        <MetricCard label="Approved for payment" value={counts.approved} />
-        <MetricCard label="Rejected" value={counts.rejected} />
+        {isPurchasingOfficer ? (
+          <>
+            <MetricCard label="Draft invoices" value={counts.draft} />
+            <MetricCard label="Awaiting approval" value={counts.pending} />
+            <MetricCard label="Approved for payment" value={counts.approved} />
+            <MetricCard label="Rejected" value={counts.rejected} />
+          </>
+        ) : isApprover ? (
+          <>
+            <MetricCard
+              label="Awaiting approval"
+              value={approverCounts.active}
+              href={approverPendingStatus ? `/requests?status=${approverPendingStatus}` : "/requests"}
+            />
+            <MetricCard
+              label="Approved for payment"
+              value={approverCounts.approved}
+              href="/requests?status=approved"
+            />
+            <MetricCard
+              label="Rejected"
+              value={approverCounts.rejected}
+              href="/requests?status=rejected"
+            />
+          </>
+        ) : (
+          <>
+            <MetricCard label="Total invoices" value={adminCounts.total} />
+            <MetricCard label="Pending invoices" value={adminCounts.pending} />
+            <MetricCard label="Approved for payment" value={adminCounts.approved} />
+            <MetricCard label="Rejected" value={adminCounts.rejected} />
+          </>
+        )}
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
@@ -218,8 +266,23 @@ function getDashboardDescription(role?: string, fullName?: string) {
   return `${greeting}Track invoice approvals from one secure workspace.`;
 }
 
-function MetricCard({ label, value }: { label: string; value: number }) {
-  return (
+function getApproverPendingStatus(role?: string) {
+  if (role === "manager") return "pending_manager";
+  if (role === "finance") return "pending_finance";
+  if (role === "director") return "pending_director";
+  return null;
+}
+
+function MetricCard({
+  label,
+  value,
+  href,
+}: {
+  label: string;
+  value: number;
+  href?: string;
+}) {
+  const content = (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm text-muted-foreground">{label}</CardTitle>
@@ -228,6 +291,16 @@ function MetricCard({ label, value }: { label: string; value: number }) {
         <p className="text-2xl font-semibold">{value}</p>
       </CardContent>
     </Card>
+  );
+
+  if (!href) {
+    return content;
+  }
+
+  return (
+    <Link href={href} className="block rounded-xl focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      {content}
+    </Link>
   );
 }
 

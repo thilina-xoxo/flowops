@@ -8,7 +8,12 @@ import { getAuthenticatedProfile } from "@/lib/data/profiles";
 import { getMyRequests } from "@/lib/data/requests";
 import { cn } from "@/lib/utils";
 
-export default async function RequestsPage() {
+export default async function RequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
+  const params = await searchParams;
   const [profile, { data, error }] = await Promise.all([
     getAuthenticatedProfile(),
     getMyRequests(),
@@ -37,7 +42,7 @@ export default async function RequestsPage() {
               {error}
             </p>
           ) : (
-            <RequestsTable requests={data} />
+            <RequestsTable requests={data} initialStatus={params.status} />
           )}
         </CardContent>
       </Card>

@@ -27,12 +27,24 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { RequestListItem } from "@/lib/data/requests";
+import type { RequestStatus } from "@/lib/workflow/purchase-request";
 import { requestStatuses } from "@/lib/validation/request";
 import { formatCurrency, formatDate, formatStatus } from "@/lib/formatters";
 
-export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
+export function RequestsTable({
+  requests,
+  initialStatus = "all",
+}: {
+  requests: RequestListItem[];
+  initialStatus?: string;
+}) {
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState(
+    initialStatus === "all" ||
+      requestStatuses.includes(initialStatus as RequestStatus)
+      ? initialStatus
+      : "all"
+  );
   const [category, setCategory] = useState("all");
   const [sorting, setSorting] = useState<SortingState>([
     { id: "updatedAt", desc: true },
