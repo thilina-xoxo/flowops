@@ -65,6 +65,7 @@ export type RequestDetail = RequestListItem & {
     uploaderName: string | null;
   }>;
   activeChangeRequest: ChangeRequestDetail | null;
+  changeRequests: ChangeRequestDetail[];
 };
 
 export type ChangeRequestDetail = {
@@ -80,6 +81,17 @@ export type ChangeRequestDetail = {
   responseMode: string;
   allowedFields: string[];
   createdAt: string;
+  status: string;
+  responseMessage: string | null;
+  respondedAt: string | null;
+  responseAttachments: Array<{
+    id: string;
+    originalFilename: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    createdAt: string;
+    uploaderName: string | null;
+  }>;
 };
 
 type RequestListRow = {
@@ -156,8 +168,14 @@ type ChangeRequestRow = {
   response_mode: string;
   allowed_fields: string[];
   created_at: string;
+  status: string;
+  response_message: string | null;
+  responded_at: string | null;
   profiles: { full_name: string | null; role: string | null } | null;
   requests: { title: string | null; reference_number: string | null } | null;
+  change_request_attachments?: Array<{
+    attachments: AttachmentRow | null;
+  }>;
 };
 
 export async function getMyRequests(): Promise<{
@@ -198,6 +216,9 @@ export async function getMyAttentionRequests(): Promise<{
         response_mode,
         allowed_fields,
         created_at,
+        status,
+        response_message,
+        responded_at,
         profiles!change_requests_requested_by_fkey(full_name, role),
         requests(title, reference_number)
       `
@@ -313,14 +334,25 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
           response_mode,
           allowed_fields,
           created_at,
+          status,
+          response_message,
+          responded_at,
           profiles!change_requests_requested_by_fkey(full_name, role),
-          requests(title, reference_number)
+          requests(title, reference_number),
+          change_request_attachments(
+            attachments(
+              id,
+              original_file_name,
+              mime_type,
+              file_size_bytes,
+              created_at,
+              profiles!attachments_uploaded_by_fkey(full_name)
+            )
+          )
         `
       )
       .eq("request_id", id)
-      .eq("status", "open")
       .order("created_at", { ascending: false })
-      .limit(1)
       .returns<ChangeRequestRow[]>(),
   ]);
 
@@ -380,7 +412,10 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         createdAt: attachment.created_at,
         uploaderName: attachment.profiles?.full_name ?? null,
       })) ?? [],
-    activeChangeRequest: changeRequests?.[0] ? mapChangeRequestRow(changeRequests[0]) : null,
+    activeChangeRequest: changeRequests?.find((changeRequest) => changeRequest.status === "open")
+      ? mapChangeRequestRow(changeRequests.find((changeRequest) => changeRequest.status === "open")!)
+      : null,
+    changeRequests: changeRequests?.map(mapChangeRequestRow) ?? [],
   };
 }
 
@@ -398,6 +433,21 @@ function mapChangeRequestRow(row: ChangeRequestRow): ChangeRequestDetail {
     responseMode: row.response_mode,
     allowedFields: row.allowed_fields ?? [],
     createdAt: row.created_at,
+    status: row.status,
+    responseMessage: row.response_message,
+    respondedAt: row.responded_at,
+    responseAttachments:
+      row.change_request_attachments
+        ?.map((link) => link.attachments)
+        .filter((attachment): attachment is AttachmentRow => Boolean(attachment))
+        .map((attachment) => ({
+          id: attachment.id,
+          originalFilename: attachment.original_file_name,
+          mimeType: attachment.mime_type,
+          fileSizeBytes: attachment.file_size_bytes,
+          createdAt: attachment.created_at,
+          uploaderName: attachment.profiles?.full_name ?? null,
+        })) ?? [],
   };
 }
 

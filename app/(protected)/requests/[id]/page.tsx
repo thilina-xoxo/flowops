@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAuthenticatedProfile } from "@/lib/data/profiles";
 import { getRequestDetail } from "@/lib/data/requests";
+import type { RequestDetail } from "@/lib/data/requests";
 import { formatCurrency, formatDate, formatDateTime, formatStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
@@ -94,6 +95,20 @@ export default async function RequestDetailPage({
               </div>
             </section>
 
+            <ChangeRequestResponses changeRequests={request.changeRequests} />
+
+            <section className="grid min-w-0 gap-5 border-t p-5">
+              <div>
+                <h2 className="text-base font-semibold">Invoice documents</h2>
+              </div>
+              <AttachmentsSection
+                requestId={request.id}
+                attachments={request.attachments}
+                canDelete={false}
+                canUpload={false}
+              />
+            </section>
+
             <section className="grid min-w-0 gap-5 border-t p-5">
               <div>
                 <h2 className="text-base font-semibold">Comments</h2>
@@ -125,14 +140,7 @@ export default async function RequestDetailPage({
                     </li>
                   ))}
                 </ol>
-              ) : (
-                <div className="rounded-lg border border-dashed p-4 text-sm">
-                  <p className="font-medium">No comments yet</p>
-                  <p className="mt-1 text-muted-foreground">
-                    Add a comment when more context would help this review.
-                  </p>
-                </div>
-              )}
+              ) : null}
 
               <div className="border-t pt-5">
                 <CommentForm
@@ -478,6 +486,61 @@ function Detail({ label, value }: { label: string; value: ReactNode }) {
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-sm font-medium">{value}</dd>
     </div>
+  );
+}
+
+function ChangeRequestResponses({
+  changeRequests,
+}: {
+  changeRequests: RequestDetail["changeRequests"];
+}) {
+  const respondedRequests = changeRequests.filter(
+    (changeRequest) => changeRequest.status === "responded"
+  );
+
+  if (!respondedRequests.length) {
+    return null;
+  }
+
+  return (
+    <section className="grid min-w-0 gap-5 border-t p-5">
+      <div>
+        <h2 className="text-base font-semibold">Additional information responses</h2>
+      </div>
+      <ol className="grid min-w-0 gap-3">
+        {respondedRequests.map((changeRequest) => (
+          <li key={changeRequest.id} className="grid gap-3 rounded-lg border p-3 text-sm">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Detail label="Information type" value={formatStatus(changeRequest.requestType)} />
+              <Detail label="Allowed response" value={formatStatus(changeRequest.responseMode)} />
+              <Detail
+                label="Responded"
+                value={formatDateTime(changeRequest.respondedAt)}
+              />
+            </div>
+            <div className="grid gap-1">
+              <p className="text-muted-foreground">Reviewer request</p>
+              <p className="leading-6 [overflow-wrap:anywhere]">{changeRequest.message}</p>
+            </div>
+            {changeRequest.responseMessage ? (
+              <div className="grid gap-1">
+                <p className="text-muted-foreground">Purchasing Officer response</p>
+                <p className="leading-6 [overflow-wrap:anywhere]">
+                  {changeRequest.responseMessage}
+                </p>
+              </div>
+            ) : null}
+            {changeRequest.responseAttachments.length ? (
+              <p className="text-muted-foreground">
+                {changeRequest.responseAttachments.length} document
+                {changeRequest.responseAttachments.length === 1 ? "" : "s"} included with this
+                response. Use Invoice documents below to download files.
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

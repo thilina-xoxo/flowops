@@ -26,11 +26,13 @@ export function AttachmentsSection({
   attachments,
   canDelete,
   canUpload = true,
+  onAttachmentUploaded,
 }: {
   requestId: string;
   attachments: AttachmentListItem[];
   canDelete: boolean;
   canUpload?: boolean;
+  onAttachmentUploaded?: (attachmentId: string) => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [isPending, startTransition] = useTransition();
@@ -57,6 +59,9 @@ export function AttachmentsSection({
       }
 
       currentForm.reset();
+      if (result.attachmentId) {
+        onAttachmentUploaded?.(result.attachmentId);
+      }
       setMessage(result.message ?? "Document uploaded.");
     });
   }

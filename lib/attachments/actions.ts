@@ -18,6 +18,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export type AttachmentActionState = {
   ok: boolean;
   message?: string;
+  attachmentId?: string;
 };
 
 type AttachmentRpcClient = {
@@ -91,7 +92,7 @@ export async function uploadRequestAttachment(
   }
 
   const rpcClient = supabase as unknown as AttachmentRpcClient;
-  const { error: metadataError } = await rpcClient.rpc("register_request_attachment", {
+  const { data: attachmentId, error: metadataError } = await rpcClient.rpc("register_request_attachment", {
     p_request_id: requestId,
     p_storage_path: storagePath,
     p_original_file_name: originalFilename,
@@ -105,7 +106,7 @@ export async function uploadRequestAttachment(
   }
 
   revalidatePath(`/requests/${requestId}`);
-  return { ok: true, message: "Attachment uploaded." };
+  return { ok: true, message: "Attachment uploaded.", attachmentId: attachmentId ?? undefined };
 }
 
 export async function downloadRequestAttachment(attachmentId: string): Promise<void> {

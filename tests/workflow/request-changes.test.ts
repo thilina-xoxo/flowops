@@ -28,6 +28,11 @@ const dashboardPage = readFileSync(
   "utf8"
 );
 
+const requestDetailPage = readFileSync(
+  join(process.cwd(), "app", "(protected)", "requests", "[id]", "page.tsx"),
+  "utf8"
+);
+
 const approvalActions = readFileSync(
   join(process.cwd(), "components", "approvals", "manager-approval-actions.tsx"),
   "utf8"
@@ -35,6 +40,11 @@ const approvalActions = readFileSync(
 
 const requestChangesDialog = readFileSync(
   join(process.cwd(), "components", "approvals", "request-changes-dialog.tsx"),
+  "utf8"
+);
+
+const requestForm = readFileSync(
+  join(process.cwd(), "components", "requests", "request-form.tsx"),
   "utf8"
 );
 
@@ -58,6 +68,11 @@ const notificationsMenu = readFileSync(
   "utf8"
 );
 
+const invoiceFormOptions = readFileSync(
+  join(process.cwd(), "lib", "invoice-form-options.ts"),
+  "utf8"
+);
+
 describe("request changes and employee response workflow", () => {
   it("replaces employee approval workload wording with employee attention wording", () => {
     expect(dashboardPage).toContain("Invoices requiring your attention");
@@ -74,6 +89,43 @@ describe("request changes and employee response workflow", () => {
     expect(changeRequestValidation).toContain("supporting_document");
     expect(changeRequestValidation).toContain("correct_request_details");
     expect(changeRequestValidation).toContain("additional_information");
+  });
+
+  it("separates document-only requests from field edits plus documents", () => {
+    expect(requestChangesDialog).toContain("Upload supporting documents only");
+    expect(requestChangesDialog).toContain("Correct selected fields and upload documents");
+    expect(requestChangesDialog).toContain(
+      "No field edits are enabled."
+    );
+    expect(changeRequestPanel).toContain(
+      "Field corrections are not enabled for this request."
+    );
+    expect(changeRequestPanel).toContain(
+      "Upload supporting documents and correct only the permitted invoice fields."
+    );
+    expect(changeRequestPanel).toContain("onAttachmentUploaded={includeUploadedAttachment}");
+  });
+
+  it("keeps reviewer correction choices aligned to editable invoice fields", () => {
+    expect(requestChangesDialog).toContain('field !== "department"');
+    expect(requestChangesDialog).toContain("Invoice title");
+    expect(requestChangesDialog).toContain("Business justification");
+    expect(requestChangesDialog).toContain("Invoice amount");
+    expect(requestChangesDialog).toContain("Payment due date");
+    expect(requestChangesDialog).toContain("Invoice category");
+    expect(requestChangesDialog).toContain("Cost centre");
+    expect(requestChangesDialog).toContain("Invoice number");
+  });
+
+  it("keeps correction fields compatible with invoice creation inputs", () => {
+    expect(requestForm).toContain("costCenterOptions");
+    expect(requestForm).toContain("departmentOptions");
+    expect(requestForm).toContain("generateInvoiceNumber");
+    expect(changeRequestPanel).toContain("costCenterOptions");
+    expect(changeRequestPanel).toContain("categoryOptions");
+    expect(changeRequestPanel).toContain("generateInvoiceNumber");
+    expect(invoiceFormOptions).toContain("OPS-100 Operations");
+    expect(invoiceFormOptions).toContain("INV-${year}-${numericPart}");
   });
 
   it("creates the request changes data model and employee notifications", () => {
@@ -146,5 +198,15 @@ describe("request changes and employee response workflow", () => {
     expect(requestData).toContain("activeChangeRequest");
     expect(changeRequestPanel).toContain("Additional information required");
     expect(notificationsMenu).toContain("markNotificationRead");
+  });
+
+  it("shows submitted additional-information responses and documents to reviewers", () => {
+    expect(requestData).toContain("change_request_attachments");
+    expect(requestData).toContain("response_message");
+    expect(requestData).toContain("responded_at");
+    expect(requestData).toContain("changeRequests:");
+    expect(requestDetailPage).toContain("Additional information responses");
+    expect(requestDetailPage).toContain("Use Invoice documents below to download files.");
+    expect(requestDetailPage).toContain("Invoice documents");
   });
 });

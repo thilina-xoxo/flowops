@@ -22,6 +22,40 @@ import {
 } from "@/lib/validation/change-request";
 import { formatStatus } from "@/lib/formatters";
 
+const invoiceCorrectionFieldLabels: Record<string, string> = {
+  title: "Invoice title",
+  business_justification: "Business justification",
+  amount: "Invoice amount",
+  currency: "Currency",
+  required_by: "Payment due date",
+  category: "Invoice category",
+  supplier_name: "Supplier name",
+  cost_center: "Cost centre",
+  reference_number: "Invoice number",
+};
+
+const invoiceCorrectionFields = correctableRequestFields.filter(
+  (field) => field !== "department"
+);
+
+const responseModeLabels: Record<string, string> = {
+  reply_only: "Written clarification only",
+  upload_supporting_document: "Upload supporting documents only",
+  edit_selected_fields: "Correct selected invoice fields only",
+  edit_and_attach_documents: "Correct selected fields and upload documents",
+};
+
+const responseModeDescriptions: Record<string, string> = {
+  reply_only:
+    "Use when the invoice data is acceptable but the reviewer needs an explanation.",
+  upload_supporting_document:
+    "Use when the reviewer needs proof such as supplier invoice, receipt, purchase order, or payment support. No field edits are enabled.",
+  edit_selected_fields:
+    "Use when specific invoice fields need correction and no new document is required.",
+  edit_and_attach_documents:
+    "Use when the Purchasing Officer must correct invoice fields and upload supporting documents.",
+};
+
 export function RequestChangesDialog({
   stepId,
   triggerLabel = "Request Information",
@@ -73,6 +107,14 @@ export function RequestChangesDialog({
   const allowsFieldEdits =
     responseMode === "edit_selected_fields" || responseMode === "edit_and_attach_documents";
 
+  function updateResponseMode(mode: string) {
+    setResponseMode(mode);
+
+    if (mode === "reply_only" || mode === "upload_supporting_document") {
+      setAllowedFields([]);
+    }
+  }
+
   return (
     <>
       <Button
@@ -115,15 +157,18 @@ export function RequestChangesDialog({
               <select
                 id={`${stepId}-response-mode`}
                 value={responseMode}
-                onChange={(event) => setResponseMode(event.target.value)}
+                onChange={(event) => updateResponseMode(event.target.value)}
                 className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {changeResponseModes.map((mode) => (
                   <option key={mode} value={mode}>
-                    {formatStatus(mode)}
+                    {responseModeLabels[mode]}
                   </option>
                 ))}
               </select>
+              <p className="text-sm text-muted-foreground">
+                {responseModeDescriptions[responseMode]}
+              </p>
             </div>
             <div className="grid gap-2">
               <Label htmlFor={`${stepId}-change-message`}>Message</Label>
@@ -141,14 +186,14 @@ export function RequestChangesDialog({
               <fieldset className="grid gap-2">
                 <legend className="text-sm font-medium">Fields permitted for correction</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {correctableRequestFields.map((field) => (
+                  {invoiceCorrectionFields.map((field) => (
                     <label key={field} className="flex items-center gap-2 text-sm">
                       <input
                         type="checkbox"
                         checked={allowedFields.includes(field)}
                         onChange={() => toggleField(field)}
                       />
-                      {formatStatus(field)}
+                      {invoiceCorrectionFieldLabels[field]}
                     </label>
                   ))}
                 </div>

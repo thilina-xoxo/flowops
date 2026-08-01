@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Barcode } from "lucide-react";
 
 import { AttachmentsSection } from "@/components/attachments/attachments-section";
 import { StatusBadge } from "@/components/status/status-badge";
@@ -11,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { submitEmployeeChangeResponse } from "@/lib/change-requests/actions";
 import type { ChangeRequestDetail, RequestDetail } from "@/lib/data/requests";
 import { formatDateTime, formatStatus } from "@/lib/formatters";
+import { costCenterOptions, generateInvoiceNumber } from "@/lib/invoice-form-options";
+import { categoryOptions } from "@/lib/validation/request";
 
 export function ChangeRequestPanel({
   changeRequest,
@@ -47,6 +50,12 @@ export function ChangeRequestPanel({
       current.includes(attachmentId)
         ? current.filter((currentId) => currentId !== attachmentId)
         : [...current, attachmentId]
+    );
+  }
+
+  function includeUploadedAttachment(attachmentId: string) {
+    setAttachmentIds((current) =>
+      current.includes(attachmentId) ? current : [...current, attachmentId]
     );
   }
 
@@ -138,12 +147,26 @@ export function ChangeRequestPanel({
 
           {canAttach ? (
             <div className="grid gap-4 rounded-lg border p-3">
-              <p className="text-sm font-medium">Response attachments</p>
+              <div>
+                <p className="text-sm font-medium">Response attachments</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {canEdit
+                    ? "Upload supporting documents and correct only the permitted invoice fields."
+                    : "Upload supporting documents for the reviewer. Field corrections are not enabled for this request."}
+                </p>
+              </div>
               <AttachmentsSection
                 requestId={request.id}
                 attachments={request.attachments}
                 canDelete={false}
+                onAttachmentUploaded={includeUploadedAttachment}
               />
+              {attachmentIds.length ? (
+                <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700">
+                  {attachmentIds.length} uploaded document
+                  {attachmentIds.length === 1 ? "" : "s"} will be included with this response.
+                </p>
+              ) : null}
               {request.attachments.length ? (
                 <div className="grid gap-2">
                   <p className="text-sm text-muted-foreground">
@@ -198,6 +221,15 @@ function CorrectionFields({
   };
   onChange: (field: keyof typeof values, value: string) => void;
 }) {
+  const [scannedInvoiceNumber, setScannedInvoiceNumber] = useState<string | null>(null);
+
+  function scanInvoiceNumber() {
+    const invoiceNumber = scannedInvoiceNumber ?? generateInvoiceNumber();
+
+    setScannedInvoiceNumber(invoiceNumber);
+    onChange("referenceNumber", invoiceNumber);
+  }
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {allowedFields.includes("title") ? (
@@ -227,9 +259,10 @@ function CorrectionFields({
         />
       ) : null}
       {allowedFields.includes("category") ? (
-        <Field
+        <SelectField
           label="Category"
           value={values.category}
+          options={categoryOptions}
           onChange={(value) => onChange("category", value)}
         />
       ) : null}
@@ -241,18 +274,35 @@ function CorrectionFields({
         />
       ) : null}
       {allowedFields.includes("cost_center") ? (
-        <Field
+        <SelectField
           label="Cost centre"
           value={values.costCenter}
+          options={costCenterOptions}
           onChange={(value) => onChange("costCenter", value)}
         />
       ) : null}
       {allowedFields.includes("reference_number") ? (
-        <Field
-          label="Invoice number"
-          value={values.referenceNumber}
-          onChange={(value) => onChange("referenceNumber", value)}
-        />
+        <div className="grid gap-2">
+          <Label htmlFor="correction-invoice-number">Invoice number</Label>
+          <div className="flex w-full gap-2">
+            <Input
+              id="correction-invoice-number"
+              className="min-w-0 flex-1"
+              value={values.referenceNumber}
+              placeholder="INV-2026-00018427"
+              onChange={(event) => onChange("referenceNumber", event.target.value)}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Scan invoice barcode"
+              onClick={scanInvoiceNumber}
+            >
+              <Barcode aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
       ) : null}
       {allowedFields.includes("department") ? (
         <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground md:col-span-2">
@@ -270,6 +320,39 @@ function CorrectionFields({
           />
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function SelectField({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly string[];
+  onChange: (value: string) => void;
+}) {
+  const id = `correction-${label.toLowerCase().replaceAll(" ", "-")}`;
+
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <option value="">Select {label.toLowerCase()}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
