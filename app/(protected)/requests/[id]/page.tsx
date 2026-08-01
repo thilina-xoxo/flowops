@@ -32,6 +32,8 @@ export default async function RequestDetailPage({
   const canDeleteAttachments = canEditDraft;
   const isOwner = request.requestedBy === profile?.id;
   const isPurchasingOfficerOwner = isOwner && profile?.role === "employee";
+  const requesterDisplayName =
+    request.requesterName ?? (isOwner ? profile?.fullName : null) ?? "Purchasing Officer";
   const activeApprovalStep = request.approvalSteps.find(
     (step) =>
       step.status === "active" &&
@@ -80,7 +82,7 @@ export default async function RequestDetailPage({
                 <div className="grid min-w-0 gap-3 border-b pb-5">
                   <p className="text-sm font-medium">Submission details</p>
                   <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                    <Detail label="Submitted by" value={request.requesterName ?? "Unknown"} />
+                    <Detail label="Submitted by" value={requesterDisplayName} />
                     <Detail label="Department" value={request.departmentName ?? "Not assigned"} />
                     <Detail label="Submitted date" value={formatDate(request.createdAt)} />
                   </dl>
@@ -164,8 +166,30 @@ export default async function RequestDetailPage({
   }
 
   if (isPurchasingOfficerOwner) {
-    const reviewerComments = request.comments.filter((comment) =>
-      ["manager", "finance", "director", "administrator"].includes(comment.authorRole ?? "")
+    const reviewerComments = [
+      ...request.comments
+        .filter((comment) =>
+          ["manager", "finance", "director", "administrator"].includes(comment.authorRole ?? "")
+        )
+        .map((comment) => ({
+          id: comment.id,
+          body: comment.body,
+          createdAt: comment.createdAt,
+          authorName: comment.authorName,
+          authorRole: comment.authorRole,
+        })),
+      ...request.approvalSteps
+        .filter((step) => step.approvalComment)
+        .map((step) => ({
+          id: `${step.id}-approval-comment`,
+          body: step.approvalComment?.body ?? "",
+          createdAt: step.approvalComment?.createdAt ?? null,
+          authorName: step.approvalComment?.authorName ?? step.assignedApproverName,
+          authorRole: step.stage,
+        })),
+    ].sort(
+      (first, second) =>
+        new Date(second.createdAt ?? 0).getTime() - new Date(first.createdAt ?? 0).getTime()
     );
 
     return (
@@ -218,7 +242,7 @@ export default async function RequestDetailPage({
             <div className="grid min-w-0 gap-3 border-b pb-5">
               <p className="text-sm font-medium">Submission details</p>
               <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                <Detail label="Submitted by" value={request.requesterName ?? "Unknown"} />
+                <Detail label="Submitted by" value={requesterDisplayName} />
                 <Detail label="Department" value={request.departmentName ?? "Not assigned"} />
                 <Detail label="Submitted date" value={formatDate(request.createdAt)} />
               </dl>
@@ -258,7 +282,7 @@ export default async function RequestDetailPage({
                   <InitialsAvatar name={comment.authorName} />
                   <div className="min-w-0 text-sm">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <p className="font-medium">{comment.authorName ?? "Unknown"}</p>
+                      <p className="font-medium">{comment.authorName ?? "Reviewer"}</p>
                       <span className="text-xs text-muted-foreground">
                         {formatStatus(comment.authorRole ?? "User")}
                       </span>
@@ -302,7 +326,7 @@ export default async function RequestDetailPage({
     <div className="grid gap-6">
       <PageHeader
         title={request.title ?? "Untitled invoice draft"}
-        description={`${request.referenceNumber ?? "No invoice number"} · ${formatCurrency(request.amount, request.currency)} · ${request.requesterName ?? "Unknown submitter"}`}
+        description={`${request.referenceNumber ?? "No invoice number"} · ${formatCurrency(request.amount, request.currency)} · ${requesterDisplayName}`}
         action={canEditDraft ? <RequestDetailActions requestId={request.id} /> : null}
       />
 
@@ -313,7 +337,7 @@ export default async function RequestDetailPage({
       <section className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-4">
         <Detail label="Status" value={<StatusBadge status={request.status} />} />
         <Detail label="Invoice amount" value={formatCurrency(request.amount, request.currency)} />
-        <Detail label="Submitted by" value={request.requesterName ?? "Unknown"} />
+        <Detail label="Submitted by" value={requesterDisplayName} />
         <Detail label="Created" value={formatDate(request.createdAt)} />
       </section>
 

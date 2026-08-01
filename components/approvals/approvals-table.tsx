@@ -137,6 +137,8 @@ function ApprovalSummary({ count, role }: { count: number; role: string | null }
 }
 
 function ApprovalCard({ approval }: { approval: ApprovalItem }) {
+  const requesterName = approval.requesterName ?? "Purchasing Officer";
+
   return (
     <article className="rounded-lg border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
@@ -148,7 +150,7 @@ function ApprovalCard({ approval }: { approval: ApprovalItem }) {
             {approval.requestTitle ?? "Untitled invoice"}
           </Link>
           <p className="mt-1 text-sm text-muted-foreground">
-            Submitted by {approval.requesterName ?? "Unknown"}
+            Submitted by {requesterName}
           </p>
         </div>
         <StatusBadge status={approval.requestStatus} />
@@ -167,6 +169,8 @@ function ApprovalCard({ approval }: { approval: ApprovalItem }) {
 }
 
 function ApprovalRow({ approval }: { approval: ApprovalItem }) {
+  const requesterName = approval.requesterName ?? "Purchasing Officer";
+
   return (
     <TableRow className="hover:bg-muted/40">
       <TableCell>
@@ -179,7 +183,7 @@ function ApprovalRow({ approval }: { approval: ApprovalItem }) {
           </p>
         </div>
       </TableCell>
-      <TableCell>{approval.requesterName ?? "Unknown"}</TableCell>
+      <TableCell>{requesterName}</TableCell>
       <TableCell>{approval.departmentName ?? "Not assigned"}</TableCell>
       <TableCell className="text-right font-medium">
         {formatCurrency(approval.amount, approval.currency)}

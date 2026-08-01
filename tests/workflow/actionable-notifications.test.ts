@@ -13,6 +13,16 @@ const migration = readFileSync(
   "utf8"
 );
 
+const completionMigration = readFileSync(
+  join(
+    process.cwd(),
+    "supabase",
+    "migrations",
+    "20260729000600_complete_actionable_notifications.sql"
+  ),
+  "utf8"
+);
+
 const notificationData = readFileSync(
   join(process.cwd(), "lib", "data", "notifications.ts"),
   "utf8"
@@ -64,5 +74,13 @@ describe("actionable approval notifications", () => {
   it("revalidates the app shell after notification-changing actions", () => {
     expect(approvalActions).toContain('revalidatePath("/", "layout")');
     expect(changeRequestActions).toContain('revalidatePath("/", "layout")');
+  });
+
+  it("marks completed information-request notifications read", () => {
+    expect(completionMigration).toContain("create trigger change_requests_complete_notifications");
+    expect(completionMigration).toContain("old.status = 'open' and new.status <> 'open'");
+    expect(completionMigration).toContain("recipient_id = old.requested_from");
+    expect(completionMigration).toContain("change_request_id = old.id");
+    expect(completionMigration).toContain("'Changes requested'");
   });
 });
