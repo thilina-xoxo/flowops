@@ -93,7 +93,7 @@ export function ApprovalsTable({
               <TableHead>Submitted</TableHead>
               <TableHead>Stage</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead className="w-36">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -173,9 +173,12 @@ function ApprovalRow({ approval }: { approval: ApprovalItem }) {
 
   return (
     <TableRow className="hover:bg-muted/40">
-      <TableCell>
-        <div className="min-w-56">
-          <Link href={`/requests/${approval.requestId}`} className="font-medium hover:underline">
+      <TableCell className="max-w-72 whitespace-normal">
+        <div className="min-w-0">
+          <Link
+            href={`/requests/${approval.requestId}`}
+            className="font-medium [overflow-wrap:anywhere] hover:underline"
+          >
             {approval.requestTitle ?? "Untitled invoice"}
           </Link>
           <p className="mt-1 text-xs text-muted-foreground">

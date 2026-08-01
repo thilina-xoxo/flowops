@@ -58,8 +58,11 @@ export function RequestsTable({
         accessorKey: "title",
         header: "Invoice",
         cell: ({ row }) => (
-          <div className="min-w-48">
-            <Link className="font-medium hover:underline" href={`/requests/${row.original.id}`}>
+          <div className="min-w-0">
+            <Link
+              className="font-medium [overflow-wrap:anywhere] hover:underline"
+              href={`/requests/${row.original.id}`}
+            >
               {row.original.title ?? "Untitled invoice draft"}
             </Link>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -266,7 +269,13 @@ export function RequestsTable({
             table.getRowModel().rows.map((row) => (
               <TableRow key={row.id}>
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
+                  <TableCell
+                    key={cell.id}
+                    className={cn(
+                      cell.column.id === "title" && "max-w-72 whitespace-normal",
+                      cell.column.id === "actions" && "w-20"
+                    )}
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}

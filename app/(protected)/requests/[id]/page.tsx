@@ -60,7 +60,6 @@ export default async function RequestDetailPage({
                   <p className="text-sm font-medium">Invoice details</p>
                   <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                     <Detail label="Invoice number" value={notProvided(request.referenceNumber)} />
-                    <Detail label="Invoice date" value="Not provided" />
                     <Detail label="Supplier" value={notProvided(request.supplierName)} />
                     <Detail label="Category" value={notProvided(request.category)} />
                     <Detail label="Approval status" value={<StatusBadge status={request.status} />} />
@@ -72,9 +71,7 @@ export default async function RequestDetailPage({
                   <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                     <Detail label="Amount" value={formatCurrency(request.amount, request.currency)} />
                     <Detail label="Currency" value={request.currency} />
-                    <Detail label="Tax amount" value="Not provided" />
                     <Detail label="Due date" value={formatDate(request.requiredBy)} />
-                    <Detail label="Purchase order" value="Not provided" />
                     <Detail label="Cost centre" value={notProvided(request.costCenter)} />
                   </dl>
                 </div>
@@ -220,7 +217,6 @@ export default async function RequestDetailPage({
               <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 <Detail label="Supplier" value={notProvided(request.supplierName)} />
                 <Detail label="Invoice number" value={notProvided(request.referenceNumber)} />
-                <Detail label="Invoice date" value="Not provided" />
                 <Detail label="Category" value={notProvided(request.category)} />
               </dl>
             </div>
@@ -232,9 +228,7 @@ export default async function RequestDetailPage({
                   label="Invoice amount"
                   value={formatCurrency(request.amount, request.currency)}
                 />
-                <Detail label="Tax amount" value="Not provided" />
                 <Detail label="Due date" value={formatDate(request.requiredBy)} />
-                <Detail label="Purchase order" value="Not provided" />
                 <Detail label="Cost centre" value={notProvided(request.costCenter)} />
               </dl>
             </div>
@@ -364,7 +358,6 @@ export default async function RequestDetailPage({
                 <Detail label="Category" value={request.category ?? "Not set"} />
                 <Detail label="Payment due date" value={formatDate(request.requiredBy)} />
                 <Detail label="Department" value={request.departmentName ?? "Not assigned"} />
-                <Detail label="Approval rule" value={request.workflowRuleName ?? "Not assigned"} />
                 <Detail label="Supplier name" value={request.supplierName ?? "Not set"} />
                 <Detail label="Cost centre" value={request.costCenter ?? "Not set"} />
                 <Detail label="Invoice number" value={request.referenceNumber ?? "Not set"} />
