@@ -12,6 +12,8 @@ import { getMyAttentionRequests, getMyRequests } from "@/lib/data/requests";
 import { formatCurrency, formatDate, formatStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
+const DASHBOARD_INVOICE_SUMMARY_LIMIT = 4;
+
 export default async function DashboardPage() {
   const [profile, requestsResult, approvalsResult, attentionResult] = await Promise.all([
     getAuthenticatedProfile(),
@@ -28,7 +30,7 @@ export default async function DashboardPage() {
     approved: requests.filter((request) => request.status === "approved").length,
     rejected: requests.filter((request) => request.status === "rejected").length,
   };
-  const recentRequests = requests.slice(0, 5);
+  const recentRequests = requests.slice(0, DASHBOARD_INVOICE_SUMMARY_LIMIT);
   const pendingApprovals = approvalsResult.data.filter(
     (approval) => approval.stepStatus === "active"
   );
@@ -101,15 +103,15 @@ export default async function DashboardPage() {
         )}
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-        <Card>
+      <div className="grid items-stretch gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+        <Card className="h-full">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ClipboardList className="size-4" aria-hidden="true" />
               {isPurchasingOfficer ? "Recent invoices" : "Recent invoice records"}
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="max-h-[21rem] overflow-hidden">
             {recentRequests.length ? (
               <ol className="grid gap-3">
                 {recentRequests.map((request) => (
@@ -118,7 +120,7 @@ export default async function DashboardPage() {
                       <div className="min-w-0">
                         <Link
                           href={`/requests/${request.id}`}
-                          className="font-medium hover:underline"
+                          className="line-clamp-2 font-medium hover:underline"
                         >
                           {request.title ?? "Untitled invoice draft"}
                         </Link>
@@ -143,7 +145,7 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="h-full">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck className="size-4" aria-hidden="true" />
@@ -152,15 +154,15 @@ export default async function DashboardPage() {
                 : "Invoices requiring review"}
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="max-h-[21rem] overflow-hidden">
             {isPurchasingOfficer ? (
               attentionResult.data.length ? (
                 <ol className="grid gap-3">
-                  {attentionResult.data.slice(0, 5).map((changeRequest) => (
+                  {attentionResult.data.slice(0, DASHBOARD_INVOICE_SUMMARY_LIMIT).map((changeRequest) => (
                     <li key={changeRequest.id} className="rounded-lg border p-3 text-sm">
                       <Link
                         href={`/requests/${changeRequest.requestId}`}
-                        className="font-medium hover:underline"
+                        className="line-clamp-2 font-medium hover:underline"
                       >
                         {changeRequest.requestTitle ?? "Untitled invoice"}
                       </Link>
@@ -181,11 +183,11 @@ export default async function DashboardPage() {
               )
             ) : pendingApprovals.length ? (
               <ol className="grid gap-3">
-                {pendingApprovals.slice(0, 5).map((approval) => (
+                {pendingApprovals.slice(0, DASHBOARD_INVOICE_SUMMARY_LIMIT).map((approval) => (
                   <li key={approval.stepId} className="rounded-lg border p-3 text-sm">
                     <Link
                       href={`/requests/${approval.requestId}`}
-                      className="font-medium hover:underline"
+                      className="line-clamp-2 font-medium hover:underline"
                     >
                       {approval.requestTitle ?? "Untitled invoice"}
                     </Link>

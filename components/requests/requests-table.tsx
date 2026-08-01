@@ -31,6 +31,8 @@ import type { RequestStatus } from "@/lib/workflow/purchase-request";
 import { requestStatuses } from "@/lib/validation/request";
 import { formatCurrency, formatDate, formatStatus } from "@/lib/formatters";
 
+const INVOICE_TABLE_PAGE_SIZE = 5;
+
 export function RequestsTable({
   requests,
   initialStatus = "all",
@@ -139,6 +141,11 @@ export function RequestsTable({
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    initialState: {
+      pagination: {
+        pageSize: INVOICE_TABLE_PAGE_SIZE,
+      },
+    },
   });
 
   return (
