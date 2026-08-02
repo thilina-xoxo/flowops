@@ -58,7 +58,7 @@ export function RequestForm({
   } = useForm<RequestFormValues>({
     resolver: zodResolver(draftRequestSchema),
     defaultValues: {
-      currency: "USD",
+      currency: "EUR",
       ...defaultValues,
     },
   });
@@ -90,14 +90,14 @@ export function RequestForm({
         <form className="grid gap-8 pt-6" onSubmit={handleSubmit(() => runAction(onSaveDraft))}>
           <FormSection
             title="Invoice details"
-            description="Capture the supplier invoice and the business context reviewers need."
+            description="Capture the maritime service invoice and the port-operation context reviewers need."
           >
             <div className="grid gap-2">
               <Label htmlFor="title">Invoice title <Required /></Label>
               <Input
                 id="title"
                 aria-invalid={Boolean(errors.title)}
-                placeholder="Supplier invoice for operations software"
+                placeholder="Port agency invoice for vessel call support"
                 {...register("title")}
               />
               <FieldError message={errors.title?.message} />
@@ -124,14 +124,14 @@ export function RequestForm({
                 id="businessJustification"
                 rows={5}
                 aria-invalid={Boolean(errors.businessJustification)}
-                placeholder="Explain the goods or services, business purpose, and payment context."
+                placeholder="Explain the vessel, port call, service period, and payment context."
                 {...register("businessJustification")}
               />
               <FieldError message={errors.businessJustification?.message} />
             </div>
           </FormSection>
 
-          <FormSection title="Supplier and payment information">
+          <FormSection title="Service provider and payment information">
             <div className="grid gap-4 md:grid-cols-3">
               <div className="grid gap-2">
                 <Label htmlFor="amount">Invoice amount <Required /></Label>
@@ -151,7 +151,7 @@ export function RequestForm({
                 <FieldError message={errors.currency?.message} />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="supplierName">Supplier name</Label>
+                <Label htmlFor="supplierName">Service provider / supplier</Label>
                 <Input id="supplierName" {...register("supplierName")} />
               </div>
             </div>

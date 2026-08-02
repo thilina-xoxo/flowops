@@ -11,26 +11,26 @@ export default function Home() {
               <FileText className="size-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="font-semibold leading-none">FlowOps</p>
+              <p className="font-semibold leading-none">HansePort</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Invoice Approval Management
+                Marine Invoice Control
               </p>
             </div>
           </div>
           <h1 className="max-w-3xl text-4xl font-semibold tracking-normal text-foreground sm:text-5xl">
-            Supplier invoices and approvals, managed clearly.
+            Maritime service invoices, controlled from Hamburg.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground">
-            FlowOps provides a controlled workspace for submitting supplier invoices,
-            managing multi-stage approvals, resolving missing information, and preparing
-            approved invoices for payment.
+            HansePort Marine Services GmbH uses this workspace to submit port agency,
+            vessel support, crew logistics, and marine supplier invoices through controlled
+            approval and payment preparation.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/login"
               className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/85 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              Sign in to FlowOps
+              Sign in to HansePort
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
@@ -43,18 +43,18 @@ export default function Home() {
           {[
             {
               icon: FileText,
-              title: "Structured invoice submissions",
-              text: "Capture supplier, amount, timing, documents, and ownership in a single invoice record.",
+              title: "Maritime invoice intake",
+              text: "Capture service provider, vessel context, amount, due date, documents, and operational ownership.",
             },
             {
               icon: ShieldCheck,
               title: "Clear approval stages",
-              text: "Route invoices through the right reviewers while keeping decisions visible and accountable.",
+              text: "Route port-call and vessel-service invoices through manager, finance, and director approval.",
             },
             {
               icon: History,
               title: "Complete history",
-              text: "Preserve discussion, invoice documents, and history for secure operational review.",
+              text: "Preserve reviewer decisions, invoice documents, and audit history for Hamburg-based operations.",
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -73,7 +73,7 @@ export default function Home() {
           })}
           <div className="mt-1 flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-sm text-secondary-foreground">
             <CheckCircle2 className="size-4" aria-hidden="true" />
-            Private workspace access and role-based controls.
+            Private HansePort workspace access and role-based controls.
           </div>
         </section>
       </div>

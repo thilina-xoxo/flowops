@@ -9,6 +9,7 @@ export type RequestListItem = {
   amount: number | null;
   currency: string;
   category: string | null;
+  referenceNumber: string | null;
   requiredBy: string | null;
   status: RequestStatus;
   createdAt: string;
@@ -100,6 +101,7 @@ type RequestListRow = {
   amount: number | null;
   currency: string;
   category: string | null;
+  reference_number: string | null;
   required_by: string | null;
   status: RequestStatus;
   created_at: string;
@@ -185,7 +187,7 @@ export async function getMyRequests(): Promise<{
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("requests")
-    .select("id, title, amount, currency, category, required_by, status, created_at, updated_at")
+    .select("id, title, amount, currency, category, reference_number, required_by, status, created_at, updated_at")
     .order("updated_at", { ascending: false })
     .returns<RequestListRow[]>();
 
@@ -458,6 +460,7 @@ function mapRequestListRow(row: RequestListRow): RequestListItem {
     amount: row.amount,
     currency: row.currency,
     category: row.category,
+    referenceNumber: row.reference_number,
     requiredBy: row.required_by,
     status: row.status,
     createdAt: row.created_at,

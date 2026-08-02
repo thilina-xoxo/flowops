@@ -37,7 +37,7 @@ export default async function NewRequestPage() {
     <div className="grid gap-6">
       <PageHeader
         title="Create Invoice"
-        description="Enter supplier, invoice, payment, and supporting information for approval."
+        description="Enter maritime service provider, vessel-operation, payment, and supporting document details for approval."
       />
       <RequestForm
         departmentName={profile?.departmentName ?? null}

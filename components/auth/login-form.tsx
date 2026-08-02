@@ -98,7 +98,7 @@ export function LoginForm() {
         </p>
       ) : null}
       <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? "Signing in..." : "Sign in to FlowOps"}
+        {isSubmitting ? "Signing in..." : "Sign in to HansePort"}
       </Button>
     </form>
   );

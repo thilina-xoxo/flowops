@@ -10,7 +10,7 @@ describe("purchase request workflow", () => {
   it("saves a valid draft with partial data", () => {
     const result = draftRequestSchema.safeParse({
       title: "Laptop",
-      currency: "USD",
+      currency: "EUR",
     });
 
     expect(result.success).toBe(true);
@@ -41,7 +41,7 @@ describe("purchase request workflow", () => {
     const result = submitRequestSchema.safeParse({
       title: "Desk",
       amount: "200",
-      currency: "USD",
+      currency: "EUR",
     });
 
     expect(result.success).toBe(false);
@@ -52,9 +52,9 @@ describe("purchase request workflow", () => {
       title: "Ergonomic chair",
       businessJustification: "Team member needs a safer workstation setup.",
       amount: "0",
-      currency: "USD",
+      currency: "EUR",
       requiredBy: "2099-01-01",
-      category: "Office supplies",
+      category: "Marine supplies",
     });
 
     expect(result.success).toBe(false);
