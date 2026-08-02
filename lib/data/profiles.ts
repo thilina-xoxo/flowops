@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AuthenticatedProfile = {
@@ -17,7 +19,7 @@ type ProfileRow = {
   } | null;
 };
 
-export async function getAuthenticatedProfile(): Promise<AuthenticatedProfile | null> {
+export const getAuthenticatedProfile = cache(async (): Promise<AuthenticatedProfile | null> => {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -50,4 +52,4 @@ export async function getAuthenticatedProfile(): Promise<AuthenticatedProfile | 
     departmentName: data.departments?.name ?? null,
     email: user.email,
   };
-}
+});
