@@ -38,16 +38,12 @@ export async function getAssignedApprovals(): Promise<{
   error: string | null;
   role: ApprovalQueueRole | null;
 }> {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const profile = await getAuthenticatedProfile();
 
-  if (!user) {
+  if (!profile) {
     return { data: [], error: "Authentication is required.", role: null };
   }
 
-  const profile = await getAuthenticatedProfile();
   const role =
     profile?.role === "finance" ||
     profile?.role === "manager" ||
@@ -59,6 +55,7 @@ export async function getAssignedApprovals(): Promise<{
     return { data: [], error: null, role: null };
   }
 
+  const supabase = await createSupabaseServerClient();
   const query = supabase
     .from("approval_steps")
     .select(
@@ -79,7 +76,7 @@ export async function getAssignedApprovals(): Promise<{
       `
     )
     .eq("stage", role)
-    .eq("assigned_approver_id", user.id)
+    .eq("assigned_approver_id", profile.id)
     .eq("status", "active")
     .order("updated_at", { ascending: false });
 
