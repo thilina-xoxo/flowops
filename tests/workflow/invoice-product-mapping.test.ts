@@ -21,6 +21,33 @@ const notificationLanguageMigration = readFileSync(
   ),
   "utf8"
 );
+const demoProfileMigration = readFileSync(
+  join(
+    process.cwd(),
+    "supabase",
+    "migrations",
+    "20260802061000_rename_demo_profiles_for_hanseport.sql"
+  ),
+  "utf8"
+);
+const maritimeInvoiceSeedMigration = readFileSync(
+  join(
+    process.cwd(),
+    "supabase",
+    "migrations",
+    "20260802062000_seed_hanseport_maritime_invoices.sql"
+  ),
+  "utf8"
+);
+const deleteUsdInvoicesMigration = readFileSync(
+  join(
+    process.cwd(),
+    "supabase",
+    "migrations",
+    "20260802063000_delete_usd_invoices.sql"
+  ),
+  "utf8"
+);
 
 const formatter = readFileSync(join(process.cwd(), "lib", "formatters.ts"), "utf8");
 const appShell = readFileSync(
@@ -37,6 +64,18 @@ const requestsPage = readFileSync(
 );
 const requestActions = readFileSync(
   join(process.cwd(), "lib", "requests", "actions.ts"),
+  "utf8"
+);
+const invoiceFormOptions = readFileSync(
+  join(process.cwd(), "lib", "invoice-form-options.ts"),
+  "utf8"
+);
+const purchaseRequestWorkflow = readFileSync(
+  join(process.cwd(), "lib", "workflow", "purchase-request.ts"),
+  "utf8"
+);
+const languageToggle = readFileSync(
+  join(process.cwd(), "components", "i18n", "language-toggle.tsx"),
   "utf8"
 );
 const requestForm = readFileSync(
@@ -57,6 +96,10 @@ const approvalsData = readFileSync(
 );
 const approvalsTable = readFileSync(
   join(process.cwd(), "components", "approvals", "approvals-table.tsx"),
+  "utf8"
+);
+const requestData = readFileSync(
+  join(process.cwd(), "lib", "data", "requests.ts"),
   "utf8"
 );
 
@@ -94,6 +137,57 @@ describe("invoice approval product mapping", () => {
     expect(requestsPage).toContain("Create Invoice");
     expect(requestForm).toContain("Invoice details");
     expect(requestForm).toContain("Submit for Approval");
+  });
+
+  it("brands the UI for HansePort maritime operations with EUR defaults", () => {
+    expect(appShell).toContain("HansePort");
+    expect(requestsPage).toContain("maritime service invoices");
+    expect(requestForm).toContain("Service provider and payment information");
+    expect(requestForm).toContain('currency: "EUR"');
+    expect(requestActions).toContain('p_currency: values.currency ?? "EUR"');
+    expect(purchaseRequestWorkflow).toContain('default("EUR")');
+    expect(purchaseRequestWorkflow).toContain("Port agency");
+    expect(invoiceFormOptions).toContain("HAM-110 Port Agency Hamburg");
+    expect(languageToggle).toContain("Switch language to German");
+  });
+
+  it("renames demo profile placeholders to realistic HansePort staff names", () => {
+    expect(demoProfileMigration).toContain("Klara Hoffmann");
+    expect(demoProfileMigration).toContain("Markus Vogel");
+    expect(demoProfileMigration).toContain("Anja Becker");
+    expect(demoProfileMigration).toContain("Dr. Lena Hartmann");
+    expect(demoProfileMigration).toContain("Stefan Richter");
+    expect(demoProfileMigration).toContain("Low-value maritime invoice");
+  });
+
+  it("seeds realistic HansePort maritime invoices across approval levels", () => {
+    const seededInvoiceReferences = maritimeInvoiceSeedMigration.match(/HPM-2026-\d{8}/g) ?? [];
+
+    expect(new Set(seededInvoiceReferences).size).toBeGreaterThanOrEqual(10);
+    expect(maritimeInvoiceSeedMigration).toContain("Pilotage launch services for MV Baltic Star");
+    expect(maritimeInvoiceSeedMigration).toContain("Bunker coordination and barge agency fees");
+    expect(maritimeInvoiceSeedMigration).toContain("Dry-dock support package for MV Hamburg Trader");
+    expect(maritimeInvoiceSeedMigration).toContain("'pending_manager'::public.request_status");
+    expect(maritimeInvoiceSeedMigration).toContain("'pending_finance'::public.request_status");
+    expect(maritimeInvoiceSeedMigration).toContain("'pending_director'::public.request_status");
+    expect(maritimeInvoiceSeedMigration).toContain("'EUR'");
+    expect(maritimeInvoiceSeedMigration).toContain("'draft'::public.request_status");
+    expect(maritimeInvoiceSeedMigration).not.toContain("invoice.status::text");
+  });
+
+  it("removes older USD invoice records from the demo database", () => {
+    expect(deleteUsdInvoicesMigration).toContain("where request.currency = 'USD'");
+    expect(deleteUsdInvoicesMigration).toContain("delete from public.requests");
+    expect(deleteUsdInvoicesMigration).not.toContain("storage.objects");
+  });
+
+  it("shows saved invoice numbers in the My Invoices table", () => {
+    expect(requestData).toContain("reference_number");
+    expect(requestData).toContain("referenceNumber: row.reference_number");
+    expect(requestForm).toContain("referenceNumber");
+    expect(requestsPage).toContain("RequestsTable");
+    expect(approvalsTable).toContain("Review Invoice");
+    expect(readFileSync(join(process.cwd(), "components", "requests", "requests-table.tsx"), "utf8")).toContain("row.original.referenceNumber");
   });
 
   it("uses invoice-facing approval action labels", () => {

@@ -183,7 +183,7 @@ function toRequestRpcArgs(
     p_title: values.title ?? null,
     p_business_justification: values.businessJustification ?? null,
     p_amount: values.amount ? Number(values.amount) : null,
-    p_currency: values.currency ?? "USD",
+    p_currency: values.currency ?? "EUR",
     p_required_by: values.requiredBy ?? null,
     p_category: values.category ?? null,
     p_supplier_name: values.supplierName ?? null,

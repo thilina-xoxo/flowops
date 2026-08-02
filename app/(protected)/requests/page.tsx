@@ -24,7 +24,7 @@ export default async function RequestsPage({
     <div className="grid gap-6">
       <PageHeader
         title="My Invoices"
-        description="Create, submit, and monitor supplier invoices through their approval lifecycle."
+        description="Create, submit, and monitor maritime service invoices for HansePort port and vessel operations."
         action={canCreateInvoice ? (
           <Link href="/requests/new" className={cn(buttonVariants())}>
             Create Invoice

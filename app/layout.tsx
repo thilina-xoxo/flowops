@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { UiLanguageRuntime } from "@/components/i18n/ui-language-runtime";
 import "./globals.css";
 
 const inter = Inter({
@@ -10,16 +11,16 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "FlowOps",
-    template: "%s | FlowOps",
+    default: "HansePort Invoice Control",
+    template: "%s | HansePort",
   },
   description:
-    "Submit, review, approve, and prepare supplier invoices for payment through a controlled and auditable process.",
+    "Review, approve, and prepare maritime supplier invoices for HansePort Marine Services GmbH.",
   openGraph: {
-    title: "FlowOps",
+    title: "HansePort Invoice Control",
     description:
-      "Invoice Approval Management for secure supplier invoice review and payment authorisation.",
-    siteName: "FlowOps",
+      "Invoice approval management for German port agency, vessel support, and marine service operations.",
+    siteName: "HansePort Invoice Control",
     type: "website",
   },
 };
@@ -31,7 +32,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <UiLanguageRuntime />
+        {children}
+      </body>
     </html>
   );
 }

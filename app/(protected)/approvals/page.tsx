@@ -30,15 +30,15 @@ export default async function ApprovalsPage() {
 
 function getApprovalPageDescription(role: string | null) {
   if (role === "manager") {
-    return "Review supplier invoices assigned for manager approval.";
+    return "Review port agency, vessel operation, and marine service invoices assigned for manager approval.";
   }
 
   if (role === "finance") {
-    return "Validate invoice and payment details assigned for finance review.";
+    return "Validate EUR invoice, service provider, and payment details assigned for finance review.";
   }
 
   if (role === "director") {
-    return "Review high-value invoices awaiting final authorisation.";
+    return "Review high-value maritime service invoices awaiting final authorisation.";
   }
 
   return "Invoices assigned to your approval stage will appear here.";

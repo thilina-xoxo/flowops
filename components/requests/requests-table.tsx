@@ -72,9 +72,13 @@ export function RequestsTable({
         ),
       },
       {
-        accessorKey: "reference",
+        accessorKey: "referenceNumber",
         header: "Invoice number",
-        cell: () => <span className="text-muted-foreground">Not set</span>,
+        cell: ({ row }) => (
+          <span className={cn(!row.original.referenceNumber && "text-muted-foreground")}>
+            {row.original.referenceNumber ?? "Not set"}
+          </span>
+        ),
       },
       {
         accessorKey: "amount",

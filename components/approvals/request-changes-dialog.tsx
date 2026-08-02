@@ -49,7 +49,7 @@ const responseModeDescriptions: Record<string, string> = {
   reply_only:
     "Use when the invoice data is acceptable but the reviewer needs an explanation.",
   upload_supporting_document:
-    "Use when the reviewer needs proof such as supplier invoice, receipt, purchase order, or payment support. No field edits are enabled.",
+    "Use when the reviewer needs proof such as maritime supplier invoice, receipt, port order, or payment support. No field edits are enabled.",
   edit_selected_fields:
     "Use when specific invoice fields need correction and no new document is required.",
   edit_and_attach_documents:

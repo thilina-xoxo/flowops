@@ -137,7 +137,7 @@ export default async function DashboardPage() {
             ) : (
               <EmptyState
                 title="No invoices yet"
-                text="Create your first supplier invoice when it is ready for approval."
+                text="Create your first maritime supplier invoice when it is ready for approval."
                 href="/requests/new"
                 action="Create Invoice"
               />
@@ -246,26 +246,26 @@ function getDashboardDescription(role?: string, fullName?: string) {
   const greeting = fullName ? `Welcome back, ${fullName}. ` : "";
 
   if (role === "employee") {
-    return `${greeting}Create supplier invoices, track approval progress, and respond to requests for additional information.`;
+    return `${greeting}Create HansePort maritime service invoices, track approval progress, and respond to information requests.`;
   }
 
   if (role === "manager") {
-    return `${greeting}Review assigned supplier invoices and make timely approval decisions.`;
+    return `${greeting}Review assigned port and vessel service invoices and make timely approval decisions.`;
   }
 
   if (role === "finance") {
-    return `${greeting}Validate invoice and payment details before final authorisation.`;
+    return `${greeting}Validate EUR invoice and payment details before final authorisation.`;
   }
 
   if (role === "director") {
-    return `${greeting}Review and authorise high-value invoices assigned to you.`;
+    return `${greeting}Review and authorise high-value maritime service invoices assigned to you.`;
   }
 
   if (role === "administrator") {
     return `${greeting}Monitor invoice approval activity and manage configured approval rules.`;
   }
 
-  return `${greeting}Track invoice approvals from one secure workspace.`;
+  return `${greeting}Track HansePort invoice approvals from one secure workspace.`;
 }
 
 function getApproverPendingStatus(role?: string) {
