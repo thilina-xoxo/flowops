@@ -23,6 +23,16 @@ const commentsMigration = readFileSync(
   "utf8"
 );
 
+const profileVisibilityMigration = readFileSync(
+  join(
+    process.cwd(),
+    "supabase",
+    "migrations",
+    "20260729000700_permitted_invoice_profile_visibility.sql"
+  ),
+  "utf8"
+);
+
 const requestData = readFileSync(
   join(process.cwd(), "lib", "data", "requests.ts"),
   "utf8"
@@ -91,9 +101,18 @@ describe("comments and approval history", () => {
     expect(requestData).toContain("comments!approval_steps_comment_id_fkey");
   });
 
+  it("allows invoice participants to resolve reviewer names and roles for comments", () => {
+    expect(profileVisibilityMigration).toContain(
+      'create policy "Users can read profiles on permitted invoices"'
+    );
+    expect(profileVisibilityMigration).toContain("public.can_access_request(request)");
+    expect(profileVisibilityMigration).toContain("comment.author_id = profiles.id");
+    expect(profileVisibilityMigration).toContain("approval_step.assigned_approver_id = profiles.id");
+  });
+
   it("shows approval timeline steps in workflow order", () => {
     expect(requestData).toContain(".order(\"step_order\", { ascending: true })");
-    expect(requestDetailPage).toContain("Approval timeline");
+    expect(requestDetailPage).toContain("Approval Progress");
     expect(approvalTimeline).toContain("formatDateTime(step.activatedAt)");
   });
 

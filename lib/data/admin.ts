@@ -78,11 +78,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   return {
     metrics: [
-      { label: "Total requests", value: String(requestRows.length) },
-      { label: "Draft requests", value: String(byStatus.get("draft") ?? 0) },
-      { label: "Pending requests", value: String(pendingCount) },
-      { label: "Approved requests", value: String(byStatus.get("approved") ?? 0) },
-      { label: "Rejected requests", value: String(byStatus.get("rejected") ?? 0) },
+      { label: "Total invoices", value: String(requestRows.length) },
+      { label: "Draft invoices", value: String(byStatus.get("draft") ?? 0) },
+      { label: "Pending invoices", value: String(pendingCount) },
+      { label: "Approved for payment", value: String(byStatus.get("approved") ?? 0) },
+      { label: "Rejected invoices", value: String(byStatus.get("rejected") ?? 0) },
       { label: "Avg. approval duration", value: calculateAverageApprovalDuration(auditLogs ?? []) },
     ],
     requestsByDepartment: Array.from(

@@ -22,10 +22,14 @@ const statusStyles: Record<string, string> = {
     "border-[color:var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[color:var(--status-warning-text)]",
   pending_director:
     "border-[color:var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[color:var(--status-warning-text)]",
+  awaiting_employee_response:
+    "border-[color:var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[color:var(--status-warning-text)]",
   pending:
     "border-[color:var(--status-draft-border)] bg-[var(--status-draft-bg)] text-[color:var(--status-draft-text)]",
   active:
     "border-[color:var(--status-info-border)] bg-[var(--status-info-bg)] text-[color:var(--status-info-text)]",
+  changes_requested:
+    "border-[color:var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[color:var(--status-warning-text)]",
   approved:
     "border-[color:var(--status-success-border)] bg-[var(--status-success-bg)] text-[color:var(--status-success-text)]",
   rejected:
@@ -51,6 +55,9 @@ export function StatusBadge({ status }: { status: string }) {
 function StatusIcon({ status }: { status: string }) {
   if (status === "draft") return <FilePenLine className="size-3" aria-hidden="true" />;
   if (status === "submitted") return <Send className="size-3" aria-hidden="true" />;
+  if (status === "awaiting_employee_response" || status === "changes_requested") {
+    return <Clock3 className="size-3" aria-hidden="true" />;
+  }
   if (status.startsWith("pending") || status === "active") {
     return <Clock3 className="size-3" aria-hidden="true" />;
   }

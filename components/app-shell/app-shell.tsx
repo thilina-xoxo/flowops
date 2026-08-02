@@ -15,23 +15,25 @@ import {
 } from "lucide-react";
 
 import { InitialsAvatar, ProductMark } from "@/components/brand/product-mark";
+import { NotificationsMenu } from "@/components/notifications/notifications-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
+import type { NotificationItem } from "@/lib/data/notifications";
 import type { AuthenticatedProfile } from "@/lib/data/profiles";
 import { cn } from "@/lib/utils";
 import { formatStatus } from "@/lib/formatters";
 
 const baseNavItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["all"] },
-  { href: "/requests", label: "Requests", icon: ClipboardList, roles: ["all"] },
+  { href: "/requests", label: "My Invoices", icon: ClipboardList, roles: ["employee"] },
   {
     href: "/approvals",
-    label: "Approvals",
+    label: "My Approvals",
     icon: ShieldCheck,
     roles: ["manager", "finance", "director"],
   },
   {
     href: "/admin/workflow-rules",
-    label: "Workflow Rules",
+    label: "Approval Rules",
     icon: FileClock,
     roles: ["administrator"],
   },
@@ -46,7 +48,14 @@ const baseNavItems = [
 export function AppShell({
   children,
   profile,
-}: Readonly<{ children: React.ReactNode; profile: AuthenticatedProfile | null }>) {
+  notifications = [],
+  unreadNotificationCount = 0,
+}: Readonly<{
+  children: React.ReactNode;
+  profile: AuthenticatedProfile | null;
+  notifications?: NotificationItem[];
+  unreadNotificationCount?: number;
+}>) {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -137,12 +146,18 @@ export function AppShell({
                 {getPageContext(pathname)}
               </div>
             </div>
-            <form action="/logout" method="post">
-              <Button type="submit" variant="outline" size="sm">
-                <LogOut />
-                Sign out
-              </Button>
-            </form>
+            <div className="flex items-center gap-2">
+              <NotificationsMenu
+                notifications={notifications}
+                unreadCount={unreadNotificationCount}
+              />
+              <form action="/logout" method="post">
+                <Button type="submit" variant="outline" size="sm">
+                  <LogOut />
+                  Sign out
+                </Button>
+              </form>
+            </div>
           </div>
         </header>
 
@@ -247,9 +262,9 @@ function UserPanel({
 }
 
 function getPageContext(pathname: string) {
-  if (pathname.startsWith("/requests")) return "Requests and supporting documents";
-  if (pathname.startsWith("/approvals")) return "Approval queue";
-  if (pathname.startsWith("/admin/workflow-rules")) return "Workflow rule management";
+  if (pathname.startsWith("/requests")) return "Invoices and supporting documents";
+  if (pathname.startsWith("/approvals")) return "Invoice approval queue";
+  if (pathname.startsWith("/admin/workflow-rules")) return "Approval rule management";
   if (pathname.startsWith("/admin")) return "Administration";
-  return "Business Workflow Management";
+  return "Invoice Approval Management";
 }

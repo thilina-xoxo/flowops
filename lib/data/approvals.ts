@@ -59,7 +59,7 @@ export async function getAssignedApprovals(): Promise<{
     return { data: [], error: null, role: null };
   }
 
-  let query = supabase
+  const query = supabase
     .from("approval_steps")
     .select(
       `
@@ -80,11 +80,8 @@ export async function getAssignedApprovals(): Promise<{
     )
     .eq("stage", role)
     .eq("assigned_approver_id", user.id)
+    .eq("status", "active")
     .order("updated_at", { ascending: false });
-
-  if (role === "finance" || role === "director") {
-    query = query.eq("status", "active");
-  }
 
   const { data, error } = await query.returns<ManagerApprovalRow[]>();
 

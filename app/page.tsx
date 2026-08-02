@@ -13,17 +13,17 @@ export default function Home() {
             <div>
               <p className="font-semibold leading-none">FlowOps</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Business Workflow Management
+                Invoice Approval Management
               </p>
             </div>
           </div>
           <h1 className="max-w-3xl text-4xl font-semibold tracking-normal text-foreground sm:text-5xl">
-            Business requests and approvals, managed clearly.
+            Supplier invoices and approvals, managed clearly.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground">
-            FlowOps provides a structured workspace for submitting requests,
-            managing multi-stage approvals, collaborating securely, and maintaining
-            complete operational history.
+            FlowOps provides a controlled workspace for submitting supplier invoices,
+            managing multi-stage approvals, resolving missing information, and preparing
+            approved invoices for payment.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
@@ -37,24 +37,24 @@ export default function Home() {
         </section>
 
         <section
-          aria-label="Workflow summary"
+          aria-label="Invoice approval summary"
           className="grid content-center gap-3 rounded-xl border bg-card p-4 sm:p-5"
         >
           {[
             {
               icon: FileText,
-              title: "Structured requests",
-              text: "Capture business purpose, value, timing, documents, and ownership in a single record.",
+              title: "Structured invoice submissions",
+              text: "Capture supplier, amount, timing, documents, and ownership in a single invoice record.",
             },
             {
               icon: ShieldCheck,
-              title: "Clear approval paths",
-              text: "Route work through the right reviewers while keeping decisions visible and accountable.",
+              title: "Clear approval stages",
+              text: "Route invoices through the right reviewers while keeping decisions visible and accountable.",
             },
             {
               icon: History,
               title: "Complete history",
-              text: "Preserve comments, attachments, and activity records for secure operational review.",
+              text: "Preserve discussion, invoice documents, and history for secure operational review.",
             },
           ].map((item) => {
             const Icon = item.icon;

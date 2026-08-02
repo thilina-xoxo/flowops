@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Barcode, Search } from "lucide-react";
 import { useTransition, useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -13,6 +14,11 @@ import type {
   RequestActionState,
   RequestFormValues,
 } from "@/lib/requests/actions";
+import {
+  costCenterOptions,
+  departmentOptions,
+  generateInvoiceNumber,
+} from "@/lib/invoice-form-options";
 import {
   categoryOptions,
   draftRequestSchema,
@@ -31,15 +37,24 @@ export function RequestForm({
   defaultValues,
   onSaveDraft,
   onSubmitRequest,
-  submitLabel = "Submit request",
+  submitLabel = "Submit for Approval",
 }: RequestFormProps) {
   const [isPending, startTransition] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [invoiceNumberQuery, setInvoiceNumberQuery] = useState(
+    defaultValues?.referenceNumber?.trim() ?? ""
+  );
+  const [showInvoiceLookup, setShowInvoiceLookup] = useState(false);
+  const [scannedInvoiceNumber, setScannedInvoiceNumber] = useState<string | null>(null);
+  const [departmentSelection, setDepartmentSelection] = useState(
+    departmentName ?? departmentOptions[0]
+  );
   const {
     formState: { errors },
     getValues,
     handleSubmit,
     register,
+    setValue,
   } = useForm<RequestFormValues>({
     resolver: zodResolver(draftRequestSchema),
     defaultValues: {
@@ -47,6 +62,16 @@ export function RequestForm({
       ...defaultValues,
     },
   });
+  const invoiceNumberField = register("referenceNumber");
+
+  function scanInvoiceNumber() {
+    const invoiceNumber = scannedInvoiceNumber ?? generateInvoiceNumber();
+
+    setScannedInvoiceNumber(invoiceNumber);
+    setInvoiceNumberQuery("");
+    setShowInvoiceLookup(false);
+    setValue("referenceNumber", invoiceNumber, { shouldDirty: true });
+  }
 
   function runAction(action: (values: RequestFormValues) => Promise<RequestActionState>) {
     setActionError(null);
@@ -54,7 +79,7 @@ export function RequestForm({
       const result = await action(getValues());
 
       if (!result.ok) {
-        setActionError(result.message ?? "The request could not be saved.");
+        setActionError(result.message ?? "The invoice could not be saved.");
       }
     });
   }
@@ -64,27 +89,27 @@ export function RequestForm({
       <CardContent>
         <form className="grid gap-8 pt-6" onSubmit={handleSubmit(() => runAction(onSaveDraft))}>
           <FormSection
-            title="Request information"
-            description="Describe what is needed and why it supports business operations."
+            title="Invoice details"
+            description="Capture the supplier invoice and the business context reviewers need."
           >
             <div className="grid gap-2">
-              <Label htmlFor="title">Title <Required /></Label>
+              <Label htmlFor="title">Invoice title <Required /></Label>
               <Input
                 id="title"
                 aria-invalid={Boolean(errors.title)}
-                placeholder="Office equipment for operations team"
+                placeholder="Supplier invoice for operations software"
                 {...register("title")}
               />
               <FieldError message={errors.title?.message} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="category">Category <Required /></Label>
+              <Label htmlFor="category">Invoice category <Required /></Label>
               <select
                 id="category"
                 className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 {...register("category")}
               >
-                <option value="">Select category</option>
+                <option value="">Select invoice category</option>
                 {categoryOptions.map((category) => (
                   <option key={category} value={category}>
                     {category}
@@ -99,17 +124,17 @@ export function RequestForm({
                 id="businessJustification"
                 rows={5}
                 aria-invalid={Boolean(errors.businessJustification)}
-                placeholder="Explain the business need, expected outcome, and urgency."
+                placeholder="Explain the goods or services, business purpose, and payment context."
                 {...register("businessJustification")}
               />
               <FieldError message={errors.businessJustification?.message} />
             </div>
           </FormSection>
 
-          <FormSection title="Financial information">
+          <FormSection title="Supplier and payment information">
             <div className="grid gap-4 md:grid-cols-3">
               <div className="grid gap-2">
-                <Label htmlFor="amount">Amount <Required /></Label>
+                <Label htmlFor="amount">Invoice amount <Required /></Label>
                 <Input
                   id="amount"
                   type="number"
@@ -126,30 +151,91 @@ export function RequestForm({
                 <FieldError message={errors.currency?.message} />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="supplierName">Supplier</Label>
+                <Label htmlFor="supplierName">Supplier name</Label>
                 <Input id="supplierName" {...register("supplierName")} />
               </div>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid items-start gap-4 md:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="costCenter">Cost centre</Label>
-                <Input id="costCenter" {...register("costCenter")} />
+                <select
+                  id="costCenter"
+                  className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  {...register("costCenter")}
+                >
+                  <option value="">Select cost centre</option>
+                  {costCenterOptions.map((costCenter) => (
+                    <option key={costCenter} value={costCenter}>
+                      {costCenter}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="referenceNumber">Reference number</Label>
-                <Input id="referenceNumber" {...register("referenceNumber")} />
+              <div className="relative grid gap-2">
+                <Label htmlFor="referenceNumber">Invoice number</Label>
+                <div className="flex w-full gap-2">
+                  <Input
+                    id="referenceNumber"
+                    className="min-w-0 flex-1"
+                    placeholder="INV-2026-00018427"
+                    {...invoiceNumberField}
+                    onChange={(event) => {
+                      invoiceNumberField.onChange(event);
+                      const typedValue = event.target.value.trim();
+
+                      setInvoiceNumberQuery(typedValue);
+                      setShowInvoiceLookup(Boolean(typedValue));
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="Scan invoice barcode"
+                    onClick={scanInvoiceNumber}
+                  >
+                    <Barcode aria-hidden="true" />
+                  </Button>
+                </div>
+                {showInvoiceLookup ? (
+                  <div
+                    className="absolute left-0 right-0 top-full z-10 mt-2 rounded-lg border border-dashed bg-card p-3 text-sm shadow-md ring-1 ring-foreground/10"
+                  >
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Search className="size-4" aria-hidden="true" />
+                      <span>Searching stored invoices for &quot;{invoiceNumberQuery}&quot;</span>
+                    </div>
+                    <p className="mt-2 font-medium">{invoiceNumberQuery}</p>
+                  </div>
+                ) : null}
               </div>
             </div>
           </FormSection>
 
-          <FormSection title="Delivery details">
+          <FormSection title="Authorisation details">
             <div className="grid gap-4 md:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="department">Department</Label>
-              <Input id="department" value={departmentName ?? "Not assigned"} readOnly />
+              <select
+                id="department"
+                value={departmentSelection}
+                onChange={(event) => setDepartmentSelection(event.target.value)}
+                className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {departmentName ? (
+                  <option value={departmentName}>{departmentName}</option>
+                ) : null}
+                {departmentOptions
+                  .filter((department) => department !== departmentName)
+                  .map((department) => (
+                    <option key={department} value={department}>
+                      {department}
+                    </option>
+                  ))}
+              </select>
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="requiredBy">Required by <Required /></Label>
+                <Label htmlFor="requiredBy">Payment due date <Required /></Label>
                 <Input
                   id="requiredBy"
                   type="date"

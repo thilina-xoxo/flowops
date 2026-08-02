@@ -115,7 +115,7 @@ export async function setWorkflowRuleActive(
 
   revalidatePath("/admin");
   revalidatePath("/admin/workflow-rules");
-  return { ok: true, message: isActive ? "Workflow rule activated." : "Workflow rule deactivated." };
+  return { ok: true, message: isActive ? "Approval rule activated." : "Approval rule deactivated." };
 }
 
 function parseWorkflowRuleValues(
@@ -139,7 +139,7 @@ function parseWorkflowRuleValues(
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Invalid workflow rule.",
+      message: parsed.error.issues[0]?.message ?? "Invalid approval rule.",
     } as const;
   }
 

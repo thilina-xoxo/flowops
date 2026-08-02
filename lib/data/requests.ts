@@ -30,6 +30,7 @@ export type RequestDetail = RequestListItem & {
     stage: string;
     stepOrder: number;
     status: string;
+    assignedApproverId: string | null;
     assignedApproverName: string | null;
     activatedAt: string | null;
     actedAt: string | null;
@@ -56,6 +57,34 @@ export type RequestDetail = RequestListItem & {
     authorRole: string | null;
   }>;
   attachments: Array<{
+    id: string;
+    originalFilename: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    createdAt: string;
+    uploaderName: string | null;
+  }>;
+  activeChangeRequest: ChangeRequestDetail | null;
+  changeRequests: ChangeRequestDetail[];
+};
+
+export type ChangeRequestDetail = {
+  id: string;
+  requestId: string;
+  requestTitle: string | null;
+  requestReference: string | null;
+  requestedByName: string | null;
+  requestedByRole: string | null;
+  requestedStage: string;
+  requestType: string;
+  message: string;
+  responseMode: string;
+  allowedFields: string[];
+  createdAt: string;
+  status: string;
+  responseMessage: string | null;
+  respondedAt: string | null;
+  responseAttachments: Array<{
     id: string;
     originalFilename: string;
     mimeType: string;
@@ -93,6 +122,7 @@ type ApprovalStepRow = {
   stage: string;
   step_order: number;
   status: string;
+  assigned_approver_id: string | null;
   activated_at: string | null;
   acted_at: string | null;
   profiles: { full_name: string | null } | null;
@@ -129,6 +159,25 @@ type AttachmentRow = {
   profiles: { full_name: string | null } | null;
 };
 
+type ChangeRequestRow = {
+  id: string;
+  request_id: string;
+  requested_stage: string;
+  request_type: string;
+  message: string;
+  response_mode: string;
+  allowed_fields: string[];
+  created_at: string;
+  status: string;
+  response_message: string | null;
+  responded_at: string | null;
+  profiles: { full_name: string | null; role: string | null } | null;
+  requests: { title: string | null; reference_number: string | null } | null;
+  change_request_attachments?: Array<{
+    attachments: AttachmentRow | null;
+  }>;
+};
+
 export async function getMyRequests(): Promise<{
   data: RequestListItem[];
   error: string | null;
@@ -146,6 +195,44 @@ export async function getMyRequests(): Promise<{
 
   return {
     data: data.map(mapRequestListRow),
+    error: null,
+  };
+}
+
+export async function getMyAttentionRequests(): Promise<{
+  data: ChangeRequestDetail[];
+  error: string | null;
+}> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("change_requests")
+    .select(
+      `
+        id,
+        request_id,
+        requested_stage,
+        request_type,
+        message,
+        response_mode,
+        allowed_fields,
+        created_at,
+        status,
+        response_message,
+        responded_at,
+        profiles!change_requests_requested_by_fkey(full_name, role),
+        requests(title, reference_number)
+      `
+    )
+    .eq("status", "open")
+    .order("created_at", { ascending: false })
+    .returns<ChangeRequestRow[]>();
+
+  if (error) {
+    return { data: [], error: error.message };
+  }
+
+  return {
+    data: data.map(mapChangeRequestRow),
     error: null,
   };
 }
@@ -188,6 +275,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
     { data: auditLogs },
     { data: comments },
     { data: attachments },
+    { data: changeRequests },
   ] = await Promise.all([
     supabase
       .from("approval_steps")
@@ -197,6 +285,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
           stage,
           step_order,
           status,
+          assigned_approver_id,
           activated_at,
           acted_at,
           profiles!approval_steps_assigned_approver_id_fkey(full_name),
@@ -233,6 +322,38 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
       .eq("request_id", id)
       .order("created_at", { ascending: false })
       .returns<AttachmentRow[]>(),
+    supabase
+      .from("change_requests")
+      .select(
+        `
+          id,
+          request_id,
+          requested_stage,
+          request_type,
+          message,
+          response_mode,
+          allowed_fields,
+          created_at,
+          status,
+          response_message,
+          responded_at,
+          profiles!change_requests_requested_by_fkey(full_name, role),
+          requests(title, reference_number),
+          change_request_attachments(
+            attachments(
+              id,
+              original_file_name,
+              mime_type,
+              file_size_bytes,
+              created_at,
+              profiles!attachments_uploaded_by_fkey(full_name)
+            )
+          )
+        `
+      )
+      .eq("request_id", id)
+      .order("created_at", { ascending: false })
+      .returns<ChangeRequestRow[]>(),
   ]);
 
   return {
@@ -252,6 +373,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         stage: step.stage,
         stepOrder: step.step_order,
         status: step.status,
+        assignedApproverId: step.assigned_approver_id,
         assignedApproverName: step.profiles?.full_name ?? null,
         activatedAt: step.activated_at,
         actedAt: step.acted_at,
@@ -290,6 +412,42 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         createdAt: attachment.created_at,
         uploaderName: attachment.profiles?.full_name ?? null,
       })) ?? [],
+    activeChangeRequest: changeRequests?.find((changeRequest) => changeRequest.status === "open")
+      ? mapChangeRequestRow(changeRequests.find((changeRequest) => changeRequest.status === "open")!)
+      : null,
+    changeRequests: changeRequests?.map(mapChangeRequestRow) ?? [],
+  };
+}
+
+function mapChangeRequestRow(row: ChangeRequestRow): ChangeRequestDetail {
+  return {
+    id: row.id,
+    requestId: row.request_id,
+    requestTitle: row.requests?.title ?? null,
+    requestReference: row.requests?.reference_number ?? null,
+    requestedByName: row.profiles?.full_name ?? null,
+    requestedByRole: row.profiles?.role ?? null,
+    requestedStage: row.requested_stage,
+    requestType: row.request_type,
+    message: row.message,
+    responseMode: row.response_mode,
+    allowedFields: row.allowed_fields ?? [],
+    createdAt: row.created_at,
+    status: row.status,
+    responseMessage: row.response_message,
+    respondedAt: row.responded_at,
+    responseAttachments:
+      row.change_request_attachments
+        ?.map((link) => link.attachments)
+        .filter((attachment): attachment is AttachmentRow => Boolean(attachment))
+        .map((attachment) => ({
+          id: attachment.id,
+          originalFilename: attachment.original_file_name,
+          mimeType: attachment.mime_type,
+          fileSizeBytes: attachment.file_size_bytes,
+          createdAt: attachment.created_at,
+          uploaderName: attachment.profiles?.full_name ?? null,
+        })) ?? [],
   };
 }
 

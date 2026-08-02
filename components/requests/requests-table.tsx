@@ -27,12 +27,26 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { RequestListItem } from "@/lib/data/requests";
+import type { RequestStatus } from "@/lib/workflow/purchase-request";
 import { requestStatuses } from "@/lib/validation/request";
 import { formatCurrency, formatDate, formatStatus } from "@/lib/formatters";
 
-export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
+const INVOICE_TABLE_PAGE_SIZE = 5;
+
+export function RequestsTable({
+  requests,
+  initialStatus = "all",
+}: {
+  requests: RequestListItem[];
+  initialStatus?: string;
+}) {
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState(
+    initialStatus === "all" ||
+      requestStatuses.includes(initialStatus as RequestStatus)
+      ? initialStatus
+      : "all"
+  );
   const [category, setCategory] = useState("all");
   const [sorting, setSorting] = useState<SortingState>([
     { id: "updatedAt", desc: true },
@@ -42,11 +56,14 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
     () => [
       {
         accessorKey: "title",
-        header: "Request",
+        header: "Invoice",
         cell: ({ row }) => (
-          <div className="min-w-48">
-            <Link className="font-medium hover:underline" href={`/requests/${row.original.id}`}>
-              {row.original.title ?? "Untitled draft"}
+          <div className="min-w-0">
+            <Link
+              className="font-medium [overflow-wrap:anywhere] hover:underline"
+              href={`/requests/${row.original.id}`}
+            >
+              {row.original.title ?? "Untitled invoice draft"}
             </Link>
             <p className="mt-1 text-xs text-muted-foreground">
               {row.original.category ?? "Uncategorized"}
@@ -56,7 +73,7 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
       },
       {
         accessorKey: "reference",
-        header: "Reference",
+        header: "Invoice number",
         cell: () => <span className="text-muted-foreground">Not set</span>,
       },
       {
@@ -67,7 +84,7 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
       { accessorKey: "category", header: "Category" },
       {
         accessorKey: "requiredBy",
-        header: "Required by",
+        header: "Due date",
         cell: ({ row }) => formatDate(row.original.requiredBy),
       },
       {
@@ -127,6 +144,11 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    initialState: {
+      pagination: {
+        pageSize: INVOICE_TABLE_PAGE_SIZE,
+      },
+    },
   });
 
   return (
@@ -136,9 +158,9 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search requests"
+            placeholder="Search invoices"
             className="sm:w-64"
-            aria-label="Search requests"
+            aria-label="Search invoices"
           />
           <select
             value={status}
@@ -189,7 +211,7 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
                     className="font-medium hover:underline"
                     href={`/requests/${row.original.id}`}
                   >
-                    {row.original.title ?? "Untitled draft"}
+                    {row.original.title ?? "Untitled invoice draft"}
                   </Link>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {row.original.category ?? "Uncategorized"} ·{" "}
@@ -213,7 +235,7 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
           ))
         ) : (
           <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
-            No requests match the current filters.
+            No invoices match the current filters.
           </div>
         )}
       </div>
@@ -247,7 +269,13 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
             table.getRowModel().rows.map((row) => (
               <TableRow key={row.id}>
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
+                  <TableCell
+                    key={cell.id}
+                    className={cn(
+                      cell.column.id === "title" && "max-w-72 whitespace-normal",
+                      cell.column.id === "actions" && "w-20"
+                    )}
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
@@ -256,7 +284,7 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
           ) : (
             <TableRow>
               <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
-                No requests found.
+                No invoices found.
               </TableCell>
             </TableRow>
           )}
@@ -266,7 +294,7 @@ export function RequestsTable({ requests }: { requests: RequestListItem[] }) {
 
       <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span>
-          Showing {table.getRowModel().rows.length} of {filteredRequests.length} requests · Page{" "}
+          Showing {table.getRowModel().rows.length} of {filteredRequests.length} invoices · Page{" "}
           {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}
         </span>
         <div className="flex gap-2">

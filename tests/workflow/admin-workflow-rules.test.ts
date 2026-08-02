@@ -125,7 +125,7 @@ describe("administrator workflow-rule management", () => {
   });
 
   it("renders dashboard metrics and workflow-rule table controls", () => {
-    expect(adminData).toContain("Total requests");
+    expect(adminData).toContain("Total invoices");
     expect(adminData).toContain("Avg. approval duration");
     expect(adminData).toContain("requestsByDepartment");
     expect(adminData).toContain("recentAuditActivity");

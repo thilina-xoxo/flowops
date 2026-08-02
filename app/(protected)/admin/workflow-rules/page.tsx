@@ -15,11 +15,11 @@ export default async function WorkflowRulesPage() {
         Back to administration
       </Link>
       <PageHeader
-        title="Workflow rules"
-        description="Active rules are evaluated by priority and amount range for future request submissions."
+        title="Approval Rules"
+        description="Active rules are evaluated by priority and amount range for future invoice submissions."
         action={
           <Link href="/admin/workflow-rules/new" className={cn(buttonVariants())}>
-            New rule
+            New approval rule
           </Link>
         }
       />

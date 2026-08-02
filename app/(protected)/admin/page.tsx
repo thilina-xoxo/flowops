@@ -15,10 +15,10 @@ export default async function AdminDashboardPage() {
     <div className="grid gap-6">
       <PageHeader
         title="Administration"
-        description="Monitor request activity and manage operational workflow rules."
+        description="Monitor invoice approval activity and manage operational approval rules."
         action={
           <Link href="/admin/workflow-rules" className={cn(buttonVariants())}>
-            Manage workflow rules
+            Manage approval rules
           </Link>
         }
       />
@@ -39,7 +39,7 @@ export default async function AdminDashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Requests by department</CardTitle>
+            <CardTitle>Invoices by department</CardTitle>
           </CardHeader>
           <CardContent>
             {dashboard.requestsByDepartment.length ? (
@@ -49,14 +49,14 @@ export default async function AdminDashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No request data yet.</p>
+              <p className="text-sm text-muted-foreground">No invoice data yet.</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Requests by status</CardTitle>
+            <CardTitle>Invoices by status</CardTitle>
           </CardHeader>
           <CardContent>
             {dashboard.requestsByStatus.length ? (
@@ -69,7 +69,7 @@ export default async function AdminDashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No request data yet.</p>
+              <p className="text-sm text-muted-foreground">No invoice data yet.</p>
             )}
           </CardContent>
         </Card>

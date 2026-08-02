@@ -20,7 +20,7 @@ export function RequestDetailActions({ requestId }: { requestId: string }) {
       const result = await submitExistingDraftRequest(requestId);
 
       if (!result.ok) {
-        setError(result.message ?? "Could not submit request.");
+        setError(result.message ?? "Could not submit invoice.");
       }
     });
   }
@@ -34,7 +34,7 @@ export function RequestDetailActions({ requestId }: { requestId: string }) {
         setError(
           deleteError instanceof Error
             ? deleteError.message
-            : "Could not delete draft."
+            : "Could not delete invoice draft."
         );
       }
     });
@@ -47,10 +47,10 @@ export function RequestDetailActions({ requestId }: { requestId: string }) {
           href={`/requests/${requestId}/edit`}
           className={cn(buttonVariants({ variant: "outline" }))}
         >
-          Edit draft
+          Edit invoice draft
         </Link>
         <Button type="button" disabled={isPending} onClick={submitDraft}>
-          {isPending ? "Submitting..." : "Submit request"}
+          {isPending ? "Submitting..." : "Submit for Approval"}
         </Button>
         <Button
           type="button"
