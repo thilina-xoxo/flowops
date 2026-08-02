@@ -14,10 +14,10 @@ export default function LoginPage() {
       <Card className="w-full max-w-md border bg-background">
         <CardHeader>
           <ProductMark />
-          <CardTitle className="pt-4">Sign in to FlowOps</CardTitle>
-          <CardDescription>
-            Access your secure workspace for invoice submissions, approvals,
-            documents, and payment authorisation history.
+          <CardTitle className="pt-4">Sign in to HansePort</CardTitle>
+          <CardDescription className="max-w-sm leading-6">
+            Access the secure HansePort workspace for maritime invoice submissions,
+            approvals, documents, and payment authorisation history.
           </CardDescription>
         </CardHeader>
         <CardContent>

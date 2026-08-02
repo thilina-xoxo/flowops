@@ -52,7 +52,7 @@ export function formatDateTime(value: string | null) {
   }).format(new Date(value));
 }
 
-export function formatCurrency(amount: number | null, currency = "USD") {
+export function formatCurrency(amount: number | null, currency = "EUR") {
   if (amount === null) {
     return "Not set";
   }

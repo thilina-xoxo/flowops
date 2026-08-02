@@ -14,7 +14,7 @@ export default function GlobalError({ reset }: { reset: () => void }) {
               Something went wrong
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              FlowOps could not complete this action. Try again, or return to
+              HansePort could not complete this action. Try again, or return to
               the workspace and continue from there.
             </p>
             <Button type="button" className="mt-6" onClick={reset}>

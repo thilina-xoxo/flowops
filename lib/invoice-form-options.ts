@@ -1,17 +1,17 @@
 export const costCenterOptions = [
-  "OPS-100 Operations",
-  "FIN-210 Finance Control",
-  "IT-320 Business Systems",
-  "HR-430 People Operations",
-  "MKT-540 Growth Marketing",
+  "HAM-110 Port Agency Hamburg",
+  "OPS-220 Vessel Operations",
+  "TECH-330 Ship Maintenance",
+  "CREW-440 Crew Logistics",
+  "DOC-550 Customs & Port Documentation",
 ] as const;
 
 export const departmentOptions = [
-  "Operations",
-  "Finance",
-  "Information Technology",
-  "Human Resources",
-  "Marketing",
+  "Port Agency",
+  "Vessel Operations",
+  "Technical Services",
+  "Crew Logistics",
+  "Finance & Controlling",
 ] as const;
 
 export function generateInvoiceNumber() {

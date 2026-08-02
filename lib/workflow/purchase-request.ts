@@ -13,12 +13,13 @@ export const requestStatuses = [
 ] as const;
 
 export const categoryOptions = [
-  "Software",
-  "Hardware",
-  "Office supplies",
-  "Travel",
-  "Services",
-  "Other",
+  "Port agency",
+  "Vessel maintenance",
+  "Marine supplies",
+  "Bunker coordination",
+  "Crew logistics",
+  "Customs documentation",
+  "Other maritime service",
 ] as const;
 
 export type RequestStatus = (typeof requestStatuses)[number];
@@ -78,7 +79,7 @@ export const draftRequestSchema = z.object({
   title: optionalValidatedText(5, 120),
   businessJustification: optionalValidatedText(20, 2000),
   amount: optionalPositiveAmount,
-  currency: z.string().trim().length(3).default("USD"),
+  currency: z.string().trim().length(3).default("EUR"),
   requiredBy: optionalText,
   category: optionalText,
   supplierName: optionalText,

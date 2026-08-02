@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { InitialsAvatar, ProductMark } from "@/components/brand/product-mark";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { NotificationsMenu } from "@/components/notifications/notifications-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { NotificationItem } from "@/lib/data/notifications";
@@ -74,8 +75,8 @@ export function AppShell({
         <div className="box-border flex h-[var(--app-header-height)] items-center justify-between gap-2 border-b border-sidebar-border px-4">
           <Link
             href="/dashboard"
-            aria-label="FlowOps dashboard"
-            title={isCollapsed ? "FlowOps" : undefined}
+            aria-label="HansePort dashboard"
+            title={isCollapsed ? "HansePort" : undefined}
             className={cn("flex min-w-0 items-center", isCollapsed && "justify-center")}
           >
             <ProductMark
@@ -147,6 +148,7 @@ export function AppShell({
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <LanguageToggle />
               <NotificationsMenu
                 notifications={notifications}
                 unreadCount={unreadNotificationCount}
@@ -251,7 +253,7 @@ function UserPanel({
       <InitialsAvatar name={profile?.fullName} />
       {!isCollapsed ? (
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{profile?.fullName ?? "FlowOps user"}</p>
+          <p className="truncate text-sm font-medium">{profile?.fullName ?? "HansePort user"}</p>
           <p className="truncate text-xs text-muted-foreground">
             {formatStatus(profile?.role ?? "User")}
           </p>
@@ -262,9 +264,9 @@ function UserPanel({
 }
 
 function getPageContext(pathname: string) {
-  if (pathname.startsWith("/requests")) return "Invoices and supporting documents";
-  if (pathname.startsWith("/approvals")) return "Invoice approval queue";
+  if (pathname.startsWith("/requests")) return "Maritime invoices and vessel support documents";
+  if (pathname.startsWith("/approvals")) return "HansePort invoice approval queue";
   if (pathname.startsWith("/admin/workflow-rules")) return "Approval rule management";
   if (pathname.startsWith("/admin")) return "Administration";
-  return "Invoice Approval Management";
+  return "HansePort Marine Services GmbH";
 }

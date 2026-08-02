@@ -39,6 +39,18 @@ const requestActions = readFileSync(
   join(process.cwd(), "lib", "requests", "actions.ts"),
   "utf8"
 );
+const invoiceFormOptions = readFileSync(
+  join(process.cwd(), "lib", "invoice-form-options.ts"),
+  "utf8"
+);
+const purchaseRequestWorkflow = readFileSync(
+  join(process.cwd(), "lib", "workflow", "purchase-request.ts"),
+  "utf8"
+);
+const languageToggle = readFileSync(
+  join(process.cwd(), "components", "i18n", "language-toggle.tsx"),
+  "utf8"
+);
 const requestForm = readFileSync(
   join(process.cwd(), "components", "requests", "request-form.tsx"),
   "utf8"
@@ -94,6 +106,18 @@ describe("invoice approval product mapping", () => {
     expect(requestsPage).toContain("Create Invoice");
     expect(requestForm).toContain("Invoice details");
     expect(requestForm).toContain("Submit for Approval");
+  });
+
+  it("brands the UI for HansePort maritime operations with EUR defaults", () => {
+    expect(appShell).toContain("HansePort");
+    expect(requestsPage).toContain("maritime service invoices");
+    expect(requestForm).toContain("Service provider and payment information");
+    expect(requestForm).toContain('currency: "EUR"');
+    expect(requestActions).toContain('p_currency: values.currency ?? "EUR"');
+    expect(purchaseRequestWorkflow).toContain('default("EUR")');
+    expect(purchaseRequestWorkflow).toContain("Port agency");
+    expect(invoiceFormOptions).toContain("HAM-110 Port Agency Hamburg");
+    expect(languageToggle).toContain("Switch language to German");
   });
 
   it("uses invoice-facing approval action labels", () => {

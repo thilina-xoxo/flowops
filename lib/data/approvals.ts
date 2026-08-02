@@ -99,7 +99,7 @@ export async function getAssignedApprovals(): Promise<{
         requesterName: row.requests?.profiles?.full_name ?? null,
         departmentName: row.requests?.departments?.name ?? null,
         amount: row.requests?.amount ?? null,
-        currency: row.requests?.currency ?? "USD",
+        currency: row.requests?.currency ?? "EUR",
         submittedAt: row.requests?.submitted_at ?? null,
         requestStatus: row.requests?.status ?? "unknown",
         stage: row.stage,

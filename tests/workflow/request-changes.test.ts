@@ -124,7 +124,7 @@ describe("request changes and employee response workflow", () => {
     expect(changeRequestPanel).toContain("costCenterOptions");
     expect(changeRequestPanel).toContain("categoryOptions");
     expect(changeRequestPanel).toContain("generateInvoiceNumber");
-    expect(invoiceFormOptions).toContain("OPS-100 Operations");
+    expect(invoiceFormOptions).toContain("HAM-110 Port Agency Hamburg");
     expect(invoiceFormOptions).toContain("INV-${year}-${numericPart}");
   });
 
