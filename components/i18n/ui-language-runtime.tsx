@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 const storageKey = "hanseport-language";
 
@@ -132,7 +133,22 @@ export function setStoredLanguage(language: "en" | "de") {
 }
 
 export function UiLanguageRuntime() {
+  const pathname = usePathname();
+
   useEffect(() => {
+    let frameId: number | null = null;
+
+    function scheduleLanguageApply() {
+      if (frameId !== null) {
+        cancelAnimationFrame(frameId);
+      }
+
+      frameId = requestAnimationFrame(() => {
+        frameId = null;
+        applyLanguage();
+      });
+    }
+
     function applyLanguage() {
       const language = getStoredLanguage();
 
@@ -140,30 +156,20 @@ export function UiLanguageRuntime() {
 
       if (language === "de") {
         translateVisibleText(document.body);
-      } else {
-        window.location.reload();
       }
     }
 
-    if (getStoredLanguage() === "de") {
-      translateVisibleText(document.body);
-    }
+    scheduleLanguageApply();
 
-    window.addEventListener("hanseport-language-change", applyLanguage);
-
-    const observer = new MutationObserver(() => {
-      if (getStoredLanguage() === "de") {
-        translateVisibleText(document.body);
-      }
-    });
-
-    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("hanseport-language-change", scheduleLanguageApply);
 
     return () => {
-      observer.disconnect();
-      window.removeEventListener("hanseport-language-change", applyLanguage);
+      if (frameId !== null) {
+        cancelAnimationFrame(frameId);
+      }
+      window.removeEventListener("hanseport-language-change", scheduleLanguageApply);
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

@@ -8,35 +8,28 @@ import { buttonVariants } from "@/components/ui/button";
 import { getAssignedApprovals } from "@/lib/data/approvals";
 import { getAdminDashboardData } from "@/lib/data/admin";
 import { getAuthenticatedProfile } from "@/lib/data/profiles";
-import { getMyAttentionRequests, getMyRequests } from "@/lib/data/requests";
+import { getMyAttentionRequests, getMyRequestDashboardSummary } from "@/lib/data/requests";
 import { formatCurrency, formatDate, formatStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 const DASHBOARD_INVOICE_SUMMARY_LIMIT = 4;
 
 export default async function DashboardPage() {
-  const [profile, requestsResult, approvalsResult, attentionResult] = await Promise.all([
-    getAuthenticatedProfile(),
-    getMyRequests(),
-    getAssignedApprovals(),
-    getMyAttentionRequests(),
-  ]);
-  const adminData =
-    profile?.role === "administrator" ? await getAdminDashboardData() : null;
-  const requests = requestsResult.data;
-  const counts = {
-    draft: requests.filter((request) => request.status === "draft").length,
-    pending: requests.filter((request) => request.status.startsWith("pending_")).length,
-    approved: requests.filter((request) => request.status === "approved").length,
-    rejected: requests.filter((request) => request.status === "rejected").length,
-  };
-  const recentRequests = requests.slice(0, DASHBOARD_INVOICE_SUMMARY_LIMIT);
-  const pendingApprovals = approvalsResult.data.filter(
-    (approval) => approval.stepStatus === "active"
-  );
+  const profile = await getAuthenticatedProfile();
   const isPurchasingOfficer = profile?.role === "employee";
   const isApprover =
     profile?.role === "manager" || profile?.role === "finance" || profile?.role === "director";
+  const [requestSummaryResult, approvalsResult, attentionResult, adminData] = await Promise.all([
+    getMyRequestDashboardSummary(),
+    isApprover ? getAssignedApprovals() : Promise.resolve({ data: [], error: null, role: null }),
+    isPurchasingOfficer
+      ? getMyAttentionRequests(DASHBOARD_INVOICE_SUMMARY_LIMIT)
+      : Promise.resolve({ data: [], error: null }),
+    profile?.role === "administrator" ? getAdminDashboardData() : Promise.resolve(null),
+  ]);
+  const counts = requestSummaryResult.data.counts;
+  const recentRequests = requestSummaryResult.data.recentRequests;
+  const pendingApprovals = approvalsResult.data;
   const actionableApprovals = approvalsResult.data.filter(
     (approval) =>
       approval.stepStatus === "active" &&
@@ -45,14 +38,14 @@ export default async function DashboardPage() {
   const approverPendingStatus = getApproverPendingStatus(profile?.role);
   const approverCounts = {
     active: actionableApprovals.length,
-    approved: requests.filter((request) => request.status === "approved").length,
-    rejected: requests.filter((request) => request.status === "rejected").length,
+    approved: counts.approved,
+    rejected: counts.rejected,
   };
   const adminCounts = {
-    total: requests.length,
-    pending: requests.filter((request) => request.status.startsWith("pending_")).length,
-    approved: requests.filter((request) => request.status === "approved").length,
-    rejected: requests.filter((request) => request.status === "rejected").length,
+    total: counts.total,
+    pending: counts.pending,
+    approved: counts.approved,
+    rejected: counts.rejected,
   };
 
   return (

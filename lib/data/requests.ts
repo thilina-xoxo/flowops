@@ -69,6 +69,17 @@ export type RequestDetail = RequestListItem & {
   changeRequests: ChangeRequestDetail[];
 };
 
+export type RequestDashboardSummary = {
+  counts: {
+    draft: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    total: number;
+  };
+  recentRequests: RequestListItem[];
+};
+
 export type ChangeRequestDetail = {
   id: string;
   requestId: string;
@@ -180,6 +191,13 @@ type ChangeRequestRow = {
   }>;
 };
 
+const DASHBOARD_RECENT_REQUEST_LIMIT = 4;
+const PENDING_REQUEST_STATUSES = [
+  "pending_manager",
+  "pending_finance",
+  "pending_director",
+] as const;
+
 export async function getMyRequests(): Promise<{
   data: RequestListItem[];
   error: string | null;
@@ -201,12 +219,63 @@ export async function getMyRequests(): Promise<{
   };
 }
 
-export async function getMyAttentionRequests(): Promise<{
+export async function getMyRequestDashboardSummary(): Promise<{
+  data: RequestDashboardSummary;
+  error: string | null;
+}> {
+  const supabase = await createSupabaseServerClient();
+  const [
+    recentResult,
+    draftResult,
+    pendingResult,
+    approvedResult,
+    rejectedResult,
+    totalResult,
+  ] = await Promise.all([
+    supabase
+      .from("requests")
+      .select("id, title, amount, currency, category, reference_number, required_by, status, created_at, updated_at")
+      .order("updated_at", { ascending: false })
+      .limit(DASHBOARD_RECENT_REQUEST_LIMIT)
+      .returns<RequestListRow[]>(),
+    supabase.from("requests").select("id", { count: "exact", head: true }).eq("status", "draft"),
+    supabase
+      .from("requests")
+      .select("id", { count: "exact", head: true })
+      .in("status", [...PENDING_REQUEST_STATUSES]),
+    supabase.from("requests").select("id", { count: "exact", head: true }).eq("status", "approved"),
+    supabase.from("requests").select("id", { count: "exact", head: true }).eq("status", "rejected"),
+    supabase.from("requests").select("id", { count: "exact", head: true }),
+  ]);
+  const error =
+    recentResult.error ??
+    draftResult.error ??
+    pendingResult.error ??
+    approvedResult.error ??
+    rejectedResult.error ??
+    totalResult.error;
+
+  return {
+    data: {
+      counts: {
+        draft: draftResult.count ?? 0,
+        pending: pendingResult.count ?? 0,
+        approved: approvedResult.count ?? 0,
+        rejected: rejectedResult.count ?? 0,
+        total: totalResult.count ?? 0,
+      },
+      recentRequests: recentResult.data?.map(mapRequestListRow) ?? [],
+    },
+    error: error?.message ?? null,
+  };
+}
+
+export async function getMyAttentionRequests(limit?: number): Promise<{
   data: ChangeRequestDetail[];
   error: string | null;
 }> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("change_requests")
     .select(
       `
@@ -226,8 +295,13 @@ export async function getMyAttentionRequests(): Promise<{
       `
     )
     .eq("status", "open")
-    .order("created_at", { ascending: false })
-    .returns<ChangeRequestRow[]>();
+    .order("created_at", { ascending: false });
+
+  if (limit) {
+    query = query.limit(limit);
+  }
+
+  const { data, error } = await query.returns<ChangeRequestRow[]>();
 
   if (error) {
     return { data: [], error: error.message };
