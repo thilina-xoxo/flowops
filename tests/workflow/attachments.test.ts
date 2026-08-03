@@ -83,7 +83,7 @@ describe("request attachments", () => {
   });
 
   it("denies downloads by unrelated users through metadata and storage RLS", () => {
-    expect(requestData).toContain(".from(\"attachments\")");
+    expect(requestData).toContain("attachments(");
     expect(attachmentActions).toContain(".from(\"attachments\")");
     expect(attachmentMigration).toContain(
       'create policy "Permitted users can read request attachment objects"'

@@ -92,12 +92,13 @@ describe("comments and approval history", () => {
     expect(commentsMigration).toContain(
       'drop policy if exists "Users can create comments on permitted requests"'
     );
-    expect(requestData).toContain(".from(\"comments\")");
-    expect(requestData).toContain(".eq(\"request_id\", id)");
+    expect(requestData).toContain("comments(");
+    expect(requestData).toContain(".eq(\"id\", id)");
   });
 
   it("does not duplicate approval comments in the general comments list", () => {
-    expect(requestData).toContain(".is(\"approval_step_id\", null)");
+    expect(requestData).toContain("approval_step_id");
+    expect(requestData).toContain("!comment.approval_step_id");
     expect(requestData).toContain("comments!approval_steps_comment_id_fkey");
   });
 
@@ -111,13 +112,14 @@ describe("comments and approval history", () => {
   });
 
   it("shows approval timeline steps in workflow order", () => {
-    expect(requestData).toContain(".order(\"step_order\", { ascending: true })");
+    expect(requestData).toContain("sortByNumber(data.approval_steps");
+    expect(requestData).toContain("step.step_order");
     expect(requestDetailPage).toContain("Approval Progress");
     expect(approvalTimeline).toContain("formatDateTime(step.activatedAt)");
   });
 
   it("shows audit history in descending time order with expandable metadata", () => {
-    expect(requestData).toContain(".order(\"created_at\", { ascending: false })");
+    expect(requestData).toContain("sortByDateDesc(data.audit_logs");
     expect(requestData).toContain("metadata");
     expect(requestDetailPage).toContain("Event details");
     expect(requestDetailPage).toContain("summarizeMetadata(log.metadata)");
