@@ -119,6 +119,10 @@ type RequestListRow = {
   updated_at: string;
 };
 
+type RequestStatusRow = {
+  status: RequestStatus;
+};
+
 type RequestDetailRow = RequestListRow & {
   business_justification: string | null;
   supplier_name: string | null;
@@ -128,6 +132,11 @@ type RequestDetailRow = RequestListRow & {
   profiles: { full_name: string | null; id: string } | null;
   departments: { name: string | null } | null;
   workflow_rules: { name: string | null } | null;
+  approval_steps: ApprovalStepRow[] | null;
+  audit_logs: AuditLogRow[] | null;
+  comments: CommentRow[] | null;
+  attachments: AttachmentRow[] | null;
+  change_requests: ChangeRequestRow[] | null;
 };
 
 type ApprovalStepRow = {
@@ -160,6 +169,7 @@ type CommentRow = {
   id: string;
   body: string;
   created_at: string;
+  approval_step_id: string | null;
   profiles: { full_name: string | null; role: string | null } | null;
 };
 
@@ -224,50 +234,47 @@ export async function getMyRequestDashboardSummary(): Promise<{
   error: string | null;
 }> {
   const supabase = await createSupabaseServerClient();
-  const [
-    recentResult,
-    draftResult,
-    pendingResult,
-    approvedResult,
-    rejectedResult,
-    totalResult,
-  ] = await Promise.all([
+  const [recentResult, statusResult] = await Promise.all([
     supabase
       .from("requests")
       .select("id, title, amount, currency, category, reference_number, required_by, status, created_at, updated_at")
       .order("updated_at", { ascending: false })
       .limit(DASHBOARD_RECENT_REQUEST_LIMIT)
       .returns<RequestListRow[]>(),
-    supabase.from("requests").select("id", { count: "exact", head: true }).eq("status", "draft"),
-    supabase
-      .from("requests")
-      .select("id", { count: "exact", head: true })
-      .in("status", [...PENDING_REQUEST_STATUSES]),
-    supabase.from("requests").select("id", { count: "exact", head: true }).eq("status", "approved"),
-    supabase.from("requests").select("id", { count: "exact", head: true }).eq("status", "rejected"),
-    supabase.from("requests").select("id", { count: "exact", head: true }),
+    supabase.from("requests").select("status").returns<RequestStatusRow[]>(),
   ]);
-  const error =
-    recentResult.error ??
-    draftResult.error ??
-    pendingResult.error ??
-    approvedResult.error ??
-    rejectedResult.error ??
-    totalResult.error;
+  const statuses = statusResult.data ?? [];
+  const counts = countRequestStatuses(statuses);
+  const error = recentResult.error ?? statusResult.error;
 
   return {
     data: {
-      counts: {
-        draft: draftResult.count ?? 0,
-        pending: pendingResult.count ?? 0,
-        approved: approvedResult.count ?? 0,
-        rejected: rejectedResult.count ?? 0,
-        total: totalResult.count ?? 0,
-      },
+      counts,
       recentRequests: recentResult.data?.map(mapRequestListRow) ?? [],
     },
     error: error?.message ?? null,
   };
+}
+
+function countRequestStatuses(rows: RequestStatusRow[]): RequestDashboardSummary["counts"] {
+  return rows.reduce(
+    (counts, row) => {
+      counts.total += 1;
+
+      if (row.status === "draft") {
+        counts.draft += 1;
+      } else if (PENDING_REQUEST_STATUSES.includes(row.status as (typeof PENDING_REQUEST_STATUSES)[number])) {
+        counts.pending += 1;
+      } else if (row.status === "approved") {
+        counts.approved += 1;
+      } else if (row.status === "rejected") {
+        counts.rejected += 1;
+      }
+
+      return counts;
+    },
+    { draft: 0, pending: 0, approved: 0, rejected: 0, total: 0 }
+  );
 }
 
 export async function getMyAttentionRequests(limit?: number): Promise<{
@@ -308,7 +315,7 @@ export async function getMyAttentionRequests(limit?: number): Promise<{
   }
 
   return {
-    data: data.map(mapChangeRequestRow),
+    data: data.map((changeRequest) => mapChangeRequestRow(changeRequest)),
     error: null,
   };
 }
@@ -335,28 +342,8 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         updated_at,
         profiles!requests_requested_by_fkey(id, full_name),
         departments(name),
-        workflow_rules(name)
-      `
-    )
-    .eq("id", id)
-    .maybeSingle()
-    .returns<RequestDetailRow | null>();
-
-  if (error || !data) {
-    notFound();
-  }
-
-  const [
-    { data: approvalSteps },
-    { data: auditLogs },
-    { data: comments },
-    { data: attachments },
-    { data: changeRequests },
-  ] = await Promise.all([
-    supabase
-      .from("approval_steps")
-      .select(
-        `
+        workflow_rules(name),
+        approval_steps(
           id,
           stage,
           step_order,
@@ -370,38 +357,32 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
             created_at,
             profiles!comments_author_id_fkey(full_name)
           )
-        `
-      )
-      .eq("request_id", id)
-      .order("step_order", { ascending: true })
-      .returns<ApprovalStepRow[]>(),
-    supabase
-      .from("audit_logs")
-      .select(
-        "id, event_type, old_state, new_state, metadata, created_at, profiles!audit_logs_actor_id_fkey(full_name)"
-      )
-      .eq("request_id", id)
-      .order("created_at", { ascending: false })
-      .returns<AuditLogRow[]>(),
-    supabase
-      .from("comments")
-      .select("id, body, created_at, profiles!comments_author_id_fkey(full_name, role)")
-      .eq("request_id", id)
-      .is("approval_step_id", null)
-      .order("created_at", { ascending: false })
-      .returns<CommentRow[]>(),
-    supabase
-      .from("attachments")
-      .select(
-        "id, original_file_name, mime_type, file_size_bytes, created_at, profiles!attachments_uploaded_by_fkey(full_name)"
-      )
-      .eq("request_id", id)
-      .order("created_at", { ascending: false })
-      .returns<AttachmentRow[]>(),
-    supabase
-      .from("change_requests")
-      .select(
-        `
+        ),
+        audit_logs(
+          id,
+          event_type,
+          old_state,
+          new_state,
+          metadata,
+          created_at,
+          profiles!audit_logs_actor_id_fkey(full_name)
+        ),
+        comments(
+          id,
+          body,
+          approval_step_id,
+          created_at,
+          profiles!comments_author_id_fkey(full_name, role)
+        ),
+        attachments(
+          id,
+          original_file_name,
+          mime_type,
+          file_size_bytes,
+          created_at,
+          profiles!attachments_uploaded_by_fkey(full_name)
+        ),
+        change_requests(
           id,
           request_id,
           requested_stage,
@@ -414,7 +395,6 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
           response_message,
           responded_at,
           profiles!change_requests_requested_by_fkey(full_name, role),
-          requests(title, reference_number),
           change_request_attachments(
             attachments(
               id,
@@ -425,12 +405,30 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
               profiles!attachments_uploaded_by_fkey(full_name)
             )
           )
-        `
-      )
-      .eq("request_id", id)
-      .order("created_at", { ascending: false })
-      .returns<ChangeRequestRow[]>(),
-  ]);
+        )
+      `
+    )
+    .eq("id", id)
+    .maybeSingle()
+    .returns<RequestDetailRow | null>();
+
+  if (error || !data) {
+    notFound();
+  }
+  const approvalSteps = sortByNumber(data.approval_steps ?? [], (step) => step.step_order);
+  const auditLogs = sortByDateDesc(data.audit_logs ?? [], (log) => log.created_at);
+  const comments = sortByDateDesc(
+    data.comments?.filter((comment) => !comment.approval_step_id) ?? [],
+    (comment) => comment.created_at
+  );
+  const attachments = sortByDateDesc(data.attachments ?? [], (attachment) => attachment.created_at);
+  const changeRequests = sortByDateDesc(
+    data.change_requests ?? [],
+    (changeRequest) => changeRequest.created_at
+  );
+  const activeChangeRequest = changeRequests.find(
+    (changeRequest) => changeRequest.status === "open"
+  );
 
   return {
     ...mapRequestListRow(data),
@@ -444,7 +442,7 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
     departmentName: data.departments?.name ?? null,
     workflowRuleName: data.workflow_rules?.name ?? null,
     approvalSteps:
-      approvalSteps?.map((step) => ({
+      approvalSteps.map((step) => ({
         id: step.id,
         stage: step.stage,
         stepOrder: step.step_order,
@@ -460,9 +458,9 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
               authorName: step.comments.profiles?.full_name ?? null,
             }
           : null,
-      })) ?? [],
+      })),
     auditLogs:
-      auditLogs?.map((log) => ({
+      auditLogs.map((log) => ({
         id: log.id,
         eventType: log.event_type,
         oldState: log.old_state,
@@ -470,37 +468,40 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
         createdAt: log.created_at,
         actorName: log.profiles?.full_name ?? null,
         metadata: log.metadata ?? {},
-      })) ?? [],
+      })),
     comments:
-      comments?.map((comment) => ({
+      comments.map((comment) => ({
         id: comment.id,
         body: comment.body,
         createdAt: comment.created_at,
         authorName: comment.profiles?.full_name ?? null,
         authorRole: comment.profiles?.role ?? null,
-      })) ?? [],
+      })),
     attachments:
-      attachments?.map((attachment) => ({
+      attachments.map((attachment) => ({
         id: attachment.id,
         originalFilename: attachment.original_file_name,
         mimeType: attachment.mime_type,
         fileSizeBytes: attachment.file_size_bytes,
         createdAt: attachment.created_at,
         uploaderName: attachment.profiles?.full_name ?? null,
-      })) ?? [],
-    activeChangeRequest: changeRequests?.find((changeRequest) => changeRequest.status === "open")
-      ? mapChangeRequestRow(changeRequests.find((changeRequest) => changeRequest.status === "open")!)
+      })),
+    activeChangeRequest: activeChangeRequest
+      ? mapChangeRequestRow(activeChangeRequest, data)
       : null,
-    changeRequests: changeRequests?.map(mapChangeRequestRow) ?? [],
+    changeRequests: changeRequests.map((changeRequest) => mapChangeRequestRow(changeRequest, data)),
   };
 }
 
-function mapChangeRequestRow(row: ChangeRequestRow): ChangeRequestDetail {
+function mapChangeRequestRow(
+  row: ChangeRequestRow,
+  parentRequest?: Pick<RequestDetailRow, "title" | "reference_number">
+): ChangeRequestDetail {
   return {
     id: row.id,
     requestId: row.request_id,
-    requestTitle: row.requests?.title ?? null,
-    requestReference: row.requests?.reference_number ?? null,
+    requestTitle: row.requests?.title ?? parentRequest?.title ?? null,
+    requestReference: row.requests?.reference_number ?? parentRequest?.reference_number ?? null,
     requestedByName: row.profiles?.full_name ?? null,
     requestedByRole: row.profiles?.role ?? null,
     requestedStage: row.requested_stage,
@@ -525,6 +526,17 @@ function mapChangeRequestRow(row: ChangeRequestRow): ChangeRequestDetail {
           uploaderName: attachment.profiles?.full_name ?? null,
         })) ?? [],
   };
+}
+
+function sortByDateDesc<T>(rows: T[], getDate: (row: T) => string | null) {
+  return [...rows].sort(
+    (first, second) =>
+      new Date(getDate(second) ?? 0).getTime() - new Date(getDate(first) ?? 0).getTime()
+  );
+}
+
+function sortByNumber<T>(rows: T[], getNumber: (row: T) => number) {
+  return [...rows].sort((first, second) => getNumber(first) - getNumber(second));
 }
 
 function mapRequestListRow(row: RequestListRow): RequestListItem {
