@@ -8,6 +8,8 @@ const protectedRoutePrefixes = ["/dashboard", "/requests", "/approvals", "/admin
 export async function updateSession(request: NextRequest) {
   const env = getPublicEnv();
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete("x-flowops-user-id");
+  requestHeaders.delete("x-flowops-user-email");
   let cookiesToSet: Array<{
     name: string;
     value: string;
@@ -49,6 +51,21 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
+  const isProtectedRoute = protectedRoutePrefixes.some((prefix) =>
+    request.nextUrl.pathname.startsWith(prefix)
+  );
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (isProtectedRoute && !session) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/login";
+    redirectUrl.searchParams.set("redirectedFrom", request.nextUrl.pathname);
+    return NextResponse.redirect(redirectUrl);
+  }
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -58,10 +75,6 @@ export async function updateSession(request: NextRequest) {
     requestHeaders.set("x-flowops-user-email", user.email);
     response = createResponse();
   }
-
-  const isProtectedRoute = protectedRoutePrefixes.some((prefix) =>
-    request.nextUrl.pathname.startsWith(prefix)
-  );
 
   if (isProtectedRoute && !user) {
     const redirectUrl = request.nextUrl.clone();

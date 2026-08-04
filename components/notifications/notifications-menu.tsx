@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Bell } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,14 +17,83 @@ import {
 import type { NotificationItem } from "@/lib/data/notifications";
 import { formatDateTime } from "@/lib/formatters";
 import { markNotificationRead } from "@/lib/notifications/actions";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+
+type NotificationRow = {
+  id: string;
+  title: string;
+  message: string;
+  request_id: string | null;
+  created_at: string;
+  read_at: string | null;
+};
 
 export function NotificationsMenu({
-  notifications,
+  notifications = [],
   unreadCount,
 }: {
-  notifications: NotificationItem[];
-  unreadCount: number;
+  notifications?: NotificationItem[];
+  unreadCount?: number;
 }) {
+  const [items, setItems] = useState(notifications);
+  const [isPending, startTransition] = useTransition();
+  const currentUnreadCount =
+    unreadCount ?? items.filter((notification) => !notification.readAt).length;
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadNotifications() {
+      const supabase = createSupabaseBrowserClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        return;
+      }
+
+      const { data } = await supabase
+        .from("notifications")
+        .select("id, title, message, request_id, created_at, read_at")
+        .is("read_at", null)
+        .order("created_at", { ascending: false })
+        .limit(10)
+        .returns<NotificationRow[]>();
+
+      if (!isMounted || !data) {
+        return;
+      }
+
+      setItems(
+        data.map((notification) => ({
+          id: notification.id,
+          title: notification.title,
+          message: notification.message,
+          requestId: notification.request_id,
+          createdAt: notification.created_at,
+          readAt: notification.read_at,
+        }))
+      );
+    }
+
+    void loadNotifications();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  function handleMarkRead(notificationId: string) {
+    setItems((current) =>
+      current.filter((notification) => notification.id !== notificationId)
+    );
+
+    startTransition(async () => {
+      await markNotificationRead(notificationId);
+    });
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -31,9 +101,9 @@ export function NotificationsMenu({
       >
         <Bell />
         <span className="sr-only">Notifications</span>
-        {unreadCount > 0 ? (
+        {currentUnreadCount > 0 ? (
           <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
-            {unreadCount}
+            {currentUnreadCount}
           </span>
         ) : null}
       </DropdownMenuTrigger>
@@ -41,8 +111,8 @@ export function NotificationsMenu({
         <DropdownMenuGroup>
           <DropdownMenuLabel>Notifications</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {notifications.length ? (
-            notifications.map((notification) => (
+          {items.length ? (
+            items.map((notification) => (
               <DropdownMenuItem
                 key={notification.id}
                 className="grid cursor-default gap-1 whitespace-normal"
@@ -56,11 +126,15 @@ export function NotificationsMenu({
                     </p>
                   </div>
                   {!notification.readAt ? (
-                    <form action={markNotificationRead.bind(null, notification.id)}>
-                      <Button type="submit" variant="ghost" size="xs">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={isPending}
+                      onClick={() => handleMarkRead(notification.id)}
+                    >
                         Read
-                      </Button>
-                    </form>
+                    </Button>
                   ) : null}
                 </div>
                 {notification.requestId ? (

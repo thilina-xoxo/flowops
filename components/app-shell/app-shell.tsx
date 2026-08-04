@@ -49,8 +49,8 @@ const baseNavItems = [
 export function AppShell({
   children,
   profile,
-  notifications = [],
-  unreadNotificationCount = 0,
+  notifications,
+  unreadNotificationCount,
 }: Readonly<{
   children: React.ReactNode;
   profile: AuthenticatedProfile | null;
