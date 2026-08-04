@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { RequestForm } from "@/components/requests/request-form";
+import { RequestFormLoading } from "@/components/requests/request-loading-states";
 import { getAuthenticatedProfile } from "@/lib/data/profiles";
 import { getRequestDetail } from "@/lib/data/requests";
 import {
@@ -10,6 +12,18 @@ import {
 } from "@/lib/requests/actions";
 
 export default async function EditRequestPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={<RequestFormLoading />}>
+      <EditRequestContent params={params} />
+    </Suspense>
+  );
+}
+
+async function EditRequestContent({
   params,
 }: {
   params: Promise<{ id: string }>;
