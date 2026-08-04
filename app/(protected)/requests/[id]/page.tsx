@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { AttachmentsSection } from "@/components/attachments/attachments-section";
 import { ManagerApprovalActions } from "@/components/approvals/manager-approval-actions";
@@ -10,6 +11,7 @@ import { ApprovalProgressBar } from "@/components/requests/approval-progress-bar
 import { ApprovalTimeline } from "@/components/requests/approval-timeline";
 import { ChangeRequestPanel } from "@/components/requests/change-request-panel";
 import { RequestDetailActions } from "@/components/requests/request-detail-actions";
+import { RequestDetailLoading } from "@/components/requests/request-loading-states";
 import { StatusBadge } from "@/components/status/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +22,18 @@ import { formatCurrency, formatDate, formatDateTime, formatStatus } from "@/lib/
 import { cn } from "@/lib/utils";
 
 export default async function RequestDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={<RequestDetailLoading />}>
+      <RequestDetailContent params={params} />
+    </Suspense>
+  );
+}
+
+async function RequestDetailContent({
   params,
 }: {
   params: Promise<{ id: string }>;

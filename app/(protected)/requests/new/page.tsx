@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { RequestForm } from "@/components/requests/request-form";
+import { RequestFormLoading } from "@/components/requests/request-loading-states";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { getAuthenticatedProfile } from "@/lib/data/profiles";
@@ -11,7 +13,15 @@ import {
 } from "@/lib/requests/actions";
 import { cn } from "@/lib/utils";
 
-export default async function NewRequestPage() {
+export default function NewRequestPage() {
+  return (
+    <Suspense fallback={<RequestFormLoading />}>
+      <NewRequestContent />
+    </Suspense>
+  );
+}
+
+async function NewRequestContent() {
   const profile = await getAuthenticatedProfile();
   const canCreateInvoice = profile?.role === "employee";
 

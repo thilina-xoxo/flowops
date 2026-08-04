@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { RequestsListLoading } from "@/components/requests/request-loading-states";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { RequestsTable } from "@/components/requests/requests-table";
@@ -9,6 +11,18 @@ import { getMyRequests } from "@/lib/data/requests";
 import { cn } from "@/lib/utils";
 
 export default async function RequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
+  return (
+    <Suspense fallback={<RequestsListLoading />}>
+      <RequestsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function RequestsContent({
   searchParams,
 }: {
   searchParams: Promise<{ status?: string }>;
