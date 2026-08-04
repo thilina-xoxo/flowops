@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { headers } from "next/headers";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -21,11 +22,21 @@ type ProfileRow = {
 
 export const getAuthenticatedProfile = cache(async (): Promise<AuthenticatedProfile | null> => {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const requestHeaders = await headers();
+  let user = {
+    id: requestHeaders.get("x-flowops-user-id"),
+    email: requestHeaders.get("x-flowops-user-email"),
+  };
 
-  if (!user?.email) {
+  if (!user.id || !user.email) {
+    const authResult = await supabase.auth.getUser();
+    user = {
+      id: authResult.data.user?.id ?? null,
+      email: authResult.data.user?.email ?? null,
+    };
+  }
+
+  if (!user.id || !user.email) {
     return null;
   }
 

@@ -7,7 +7,28 @@ const protectedRoutePrefixes = ["/dashboard", "/requests", "/approvals", "/admin
 
 export async function updateSession(request: NextRequest) {
   const env = getPublicEnv();
-  let response = NextResponse.next({ request });
+  const requestHeaders = new Headers(request.headers);
+  let cookiesToSet: Array<{
+    name: string;
+    value: string;
+    options?: Parameters<NextResponse["cookies"]["set"]>[2];
+  }> = [];
+
+  function createResponse() {
+    const nextResponse = NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    });
+
+    cookiesToSet.forEach(({ name, value, options }) => {
+      nextResponse.cookies.set(name, value, options);
+    });
+
+    return nextResponse;
+  }
+
+  let response = createResponse();
 
   const supabase = createServerClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
@@ -17,12 +38,12 @@ export async function updateSession(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) => {
-            response.cookies.set(name, value, options);
+        setAll(updatedCookies) {
+          updatedCookies.forEach((cookie) => {
+            request.cookies.set(cookie.name, cookie.value);
           });
+          cookiesToSet = updatedCookies;
+          response = createResponse();
         },
       },
     }
@@ -31,6 +52,12 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  if (user?.id && user.email) {
+    requestHeaders.set("x-flowops-user-id", user.id);
+    requestHeaders.set("x-flowops-user-email", user.email);
+    response = createResponse();
+  }
 
   const isProtectedRoute = protectedRoutePrefixes.some((prefix) =>
     request.nextUrl.pathname.startsWith(prefix)
